@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const EMPTY_FORM = {
   name: "",
@@ -14,6 +14,9 @@ const EMPTY_FORM = {
 
 export function ProspectModal({ open, initialProspect, onClose, onSave }) {
   const [form, setForm] = useState(EMPTY_FORM);
+  const backdropMouseDownRef = useRef(false);
+
+  const isEditing = Boolean(initialProspect?.id);
 
   useEffect(() => {
     if (!open) return;
@@ -34,16 +37,27 @@ export function ProspectModal({ open, initialProspect, onClose, onSave }) {
     }
   }, [open, initialProspect]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose?.();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
+  }, [open, onClose]);
 
-  const isEditing = Boolean(initialProspect?.id);
+  if (!open) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
 
     const amount = Number(String(form.amountUsd).replace(/[^\d.]/g, "")) || 0;
-    onSave?.({
+    const payload = {
       ...(initialProspect || {}),
       id: initialProspect?.id || `p-${Date.now()}`,
       name: form.name.trim(),
@@ -58,107 +72,180 @@ export function ProspectModal({ open, initialProspect, onClose, onSave }) {
       stage: initialProspect?.stage || "Contactar prospecto",
       priority: initialProspect?.priority || "Media",
       policies: initialProspect?.policies || [],
-      policiesCount: initialProspect?.policies?.length || initialProspect?.policiesCount || 0,
+      policiesCount:
+        initialProspect?.policies?.length || initialProspect?.policiesCount || 0,
       steps: initialProspect?.steps || [],
       social: initialProspect?.social || {},
-    });
+    };
+
+    void onSave?.(payload);
+    onClose?.();
   };
 
   return (
     <div
-      onClick={(e) => e.target === e.currentTarget && onClose?.()}
+      onMouseDown={(e) => {
+        if (!isEditing) return;
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (!isEditing) return;
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose?.();
+        }
+        backdropMouseDownRef.current = false;
+      }}
       className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4"
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-xl space-y-3.5 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        className="crm-surface w-full max-w-xl space-y-3.5 rounded-2xl border p-6 shadow-2xl"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-[#0f1c2e]">
-            {isEditing ? "Editar prospecto" : "Nuevo prospecto"}
-          </h3>
+          <h3>{isEditing ? "Editar prospecto" : "Nuevo prospecto"}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer text-slate-400 hover:text-slate-700"
+            aria-label="Cerrar modal"
+            className="text-text-muted hover:text-navy-ink cursor-pointer rounded-lg px-2 py-1 hover:bg-slate-100"
           >
             ✕
           </button>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <input
-            required
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Nombre y apellido"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-          />
-          <input
-            value={form.company}
-            onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))}
-            placeholder="Grupo familiar (ej. Familia Pérez)"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-          />
-          <input
-            value={form.dniCuil}
-            onChange={(e) => setForm((f) => ({ ...f, dniCuil: e.target.value }))}
-            placeholder="DNI / CUIL"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-          />
-          <input
-            value={form.profession}
-            onChange={(e) => setForm((f) => ({ ...f, profession: e.target.value }))}
-            placeholder="Profesión / Rubro"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-          />
-          <input
-            value={form.phone}
-            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            placeholder="Teléfono (+549...)"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="email"
-            value={form.email}
-            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-            placeholder="Correo electrónico"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-          />
-          <input
-            value={form.address}
-            onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-            placeholder="Dirección (calle, altura, barrio)"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-          />
-          <input
-            value={form.amountUsd}
-            onChange={(e) => setForm((f) => ({ ...f, amountUsd: e.target.value }))}
-            placeholder="Capital / Aporte USD"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-          />
+          <div>
+            <label htmlFor="prospect-name" className="crm-label-micro mb-1 block">
+              Nombre y apellido
+            </label>
+            <input
+              id="prospect-name"
+              required
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder="Ej. María González"
+              className="crm-input w-full"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="prospect-company" className="crm-label-micro mb-1 block">
+              Grupo familiar / Empresa
+            </label>
+            <input
+              id="prospect-company"
+              value={form.company}
+              onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))}
+              placeholder="Ej. Familia Pérez"
+              className="crm-input w-full"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="prospect-dni-cuil" className="crm-label-micro mb-1 block">
+              DNI / CUIL
+            </label>
+            <input
+              id="prospect-dni-cuil"
+              value={form.dniCuil}
+              onChange={(e) => setForm((f) => ({ ...f, dniCuil: e.target.value }))}
+              placeholder="Ej. 20-34567890-1"
+              className="crm-input w-full"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="prospect-profession" className="crm-label-micro mb-1 block">
+              Profesión / Rubro
+            </label>
+            <input
+              id="prospect-profession"
+              value={form.profession}
+              onChange={(e) => setForm((f) => ({ ...f, profession: e.target.value }))}
+              placeholder="Ej. Contadora / Comercio"
+              className="crm-input w-full"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="prospect-phone" className="crm-label-micro mb-1 block">
+              Teléfono
+            </label>
+            <input
+              id="prospect-phone"
+              value={form.phone}
+              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+              placeholder="+549..."
+              className="crm-input w-full"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="prospect-email" className="crm-label-micro mb-1 block">
+              Correo electrónico
+            </label>
+            <input
+              id="prospect-email"
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              placeholder="nombre@correo.com"
+              className="crm-input w-full"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="prospect-address" className="crm-label-micro mb-1 block">
+              Dirección
+            </label>
+            <input
+              id="prospect-address"
+              value={form.address}
+              onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+              placeholder="Calle, altura, barrio"
+              className="crm-input w-full"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="prospect-amount" className="crm-label-micro mb-1 block">
+              Capital / Aporte USD
+            </label>
+            <input
+              id="prospect-amount"
+              value={form.amountUsd}
+              onChange={(e) => setForm((f) => ({ ...f, amountUsd: e.target.value }))}
+              placeholder="Ej. 5000"
+              className="crm-input w-full"
+            />
+          </div>
         </div>
 
-        <textarea
-          rows={3}
-          value={form.notes}
-          onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-          placeholder="Notas iniciales"
-          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-        />
+        <div>
+          <label htmlFor="prospect-notes" className="crm-label-micro mb-1 block">
+            Notas iniciales
+          </label>
+          <textarea
+            id="prospect-notes"
+            rows={3}
+            value={form.notes}
+            onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+            placeholder="Detalle de la consulta o seguimiento"
+            className="crm-input w-full"
+          />
+        </div>
 
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
+            className="border-border text-text-main hover:bg-bg-main cursor-pointer rounded-xl border px-4 py-2 text-xs font-semibold"
           >
             Cancelar
           </button>
-          <button
-            type="submit"
-            className="cursor-pointer rounded-xl bg-[#0082c8] px-5 py-2 text-xs font-bold text-white hover:bg-[#006da8]"
-          >
+          <button type="submit" className="crm-btn-accent px-5 py-2 text-xs">
             Guardar
           </button>
         </div>

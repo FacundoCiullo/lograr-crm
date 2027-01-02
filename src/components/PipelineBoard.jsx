@@ -6,10 +6,10 @@ export function PipelineBoard({ items, onSelect }) {
           key={item.id}
           type="button"
           onClick={() => onSelect(item)}
-          className="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#1d4ed8]"
+          className="crm-surface hover:border-primary-hover rounded-xl border p-4 text-left shadow-sm transition"
         >
-          <p className="text-xs font-medium uppercase text-slate-500">{item.stage}</p>
-          <h2 className="mt-1 font-semibold text-slate-900">{item.title}</h2>
+          <p className="text-text-muted text-xs font-medium uppercase">{item.stage}</p>
+          <h2 className="text-text-main mt-1 font-semibold">{item.title}</h2>
         </button>
       ))}
     </section>

@@ -1,0 +1,1120 @@
+[
+  {
+    "id": "seed-p-01",
+    "name": "María Eugenia Fernández",
+    "company": "Estudio Fernández & Asoc.",
+    "profession": "Contadora Pública",
+    "dniCuil": "27-31456789-4",
+    "phone": "+54 9 11 5412-8831",
+    "email": "me.fernandez@estudiof.com.ar",
+    "stage": "Cliente activo",
+    "priority": "Alta",
+    "planTitle": "Respaldo Patrimonial Integral",
+    "objective": "Protección familiar y retiro complementario",
+    "notes": "Prefiere reuniones por la mañana. Interesada en revisar suma asegurada en octubre.",
+    "archived": false,
+    "policiesCount": 2,
+    "amountArs": 184000,
+    "policies": [
+      {
+        "id": "pol-101",
+        "code": "VID-88412",
+        "carrier": "Zurich",
+        "category": "Vida y Retiro",
+        "plan": "Vida Protección Plus",
+        "currency": "ARS",
+        "premiumArs": 112000,
+        "startDate": "2026-03-01",
+        "expiresAt": "2027-02-01"
+      },
+      {
+        "id": "pol-102",
+        "code": "AP-44019",
+        "carrier": "Sancor Seguros",
+        "category": "Accidentes Personales",
+        "plan": "AP Profesional",
+        "currency": "ARS",
+        "premiumArs": 72000,
+        "startDate": "2026-06-15",
+        "expiresAt": "2027-01-20"
+      }
+    ],
+    "steps": [
+      { "id": "st-101", "text": "Enviar comprobante de débito automático", "done": true },
+      { "id": "st-102", "text": "Actualizar beneficiarios en póliza VID-88412", "done": false }
+    ],
+    "stageHistory": [
+      { "id": "sh-101", "from": "Propuesta aceptada y en trámite de alta", "to": "Cliente activo", "at": "2026-03-05T14:20:00.000Z" }
+    ],
+    "meetingsDone": [
+      { "id": "mtg-101", "title": "Revisión anual de cartera", "date": "2026-11-18", "notes": "Se confirmó continuidad sin cambios de prima." }
+    ],
+    "social": {
+      "instagram": "@mefernandez.cp",
+      "linkedin": "linkedin.com/in/maria-eugenia-fernandez",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "Cónyuge y 2 hijos en edad escolar.",
+      "birthDate": "1985-04-12",
+      "pet": "Caniche blanco"
+    }
+  },
+  {
+    "id": "seed-p-02",
+    "name": "Martín Ezequiel Gómez",
+    "company": "Taller Gómez Automotores",
+    "profession": "Mecánico Especialista",
+    "dniCuil": "20-29874123-7",
+    "phone": "+54 9 11 4980-2219",
+    "email": "martingomez.taller@gmail.com",
+    "stage": "Propuesta presentada",
+    "priority": "Urgente",
+    "planTitle": "Cobertura Taller y Vida",
+    "objective": "Cubrir incapacidad laboral y respaldo familiar",
+    "notes": "Póliza anterior vencida; urgente cerrar firma esta semana.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 95000,
+    "policies": [
+      {
+        "id": "pol-103",
+        "code": "AP-39102",
+        "carrier": "La Segunda",
+        "category": "Accidentes Personales",
+        "plan": "AP Autónomo Base",
+        "currency": "ARS",
+        "premiumArs": 95000,
+        "startDate": "2025-12-01",
+        "expiresAt": "2026-12-15"
+      }
+    ],
+    "steps": [
+      { "id": "st-103", "text": "Enviar comparativa Zurich vs Sancor", "done": true },
+      { "id": "st-104", "text": "Confirmar CBU de débito", "done": false }
+    ],
+    "stageHistory": [
+      { "id": "sh-102", "from": "Segunda reunión realizada", "to": "Propuesta presentada", "at": "2026-12-10T17:00:00.000Z" }
+    ],
+    "meetingsDone": [
+      { "id": "mtg-102", "title": "Relevamiento de riesgos", "date": "2026-12-04", "notes": "Se cotizó cobertura con franquicia reducida." }
+    ],
+    "social": {
+      "instagram": "@tallergomez.quilmes",
+      "linkedin": "",
+      "facebook": "Taller Gomez Quilmes",
+      "website": "",
+      "familyNotes": "Esposa y 1 hija.",
+      "birthDate": "1982-09-24",
+      "pet": "Perro mestizo"
+    }
+  },
+  {
+    "id": "seed-p-03",
+    "name": "Lucía Belén Sosa",
+    "company": "Consultorio Odontológico Sur",
+    "profession": "Odontóloga",
+    "dniCuil": "27-34981205-2",
+    "phone": "+54 9 11 6104-7740",
+    "email": "dra.luciasosa@odontosur.com.ar",
+    "stage": "Cliente activo",
+    "priority": "Media",
+    "planTitle": "Retiro Profesional USD/ARS",
+    "objective": "Capitalización a mediano plazo",
+    "notes": "Consulta por aporte extraordinario trimestral.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 148000,
+    "policies": [
+      {
+        "id": "pol-104",
+        "code": "RET-55210",
+        "carrier": "MetLife",
+        "category": "Vida y Retiro",
+        "plan": "Retiro Futuro",
+        "currency": "ARS",
+        "premiumArs": 148000,
+        "startDate": "2026-01-10",
+        "expiresAt": "2027-07-10"
+      }
+    ],
+    "steps": [
+      { "id": "st-105", "text": "Compartir proyección de rendimientos", "done": false }
+    ],
+    "stageHistory": [
+      { "id": "sh-103", "from": "Propuesta aceptada y en trámite de alta", "to": "Cliente activo", "at": "2026-01-15T11:30:00.000Z" }
+    ],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@dra.luciasosa",
+      "linkedin": "linkedin.com/in/lucia-sosa-odo",
+      "facebook": "",
+      "website": "odontosur.com.ar",
+      "familyNotes": "Soltera, vive con padres.",
+      "birthDate": "1990-02-18",
+      "pet": "Gato siamés"
+    }
+  },
+  {
+    "id": "seed-p-04",
+    "name": "Diego Hernán Pérez",
+    "company": "Logística del Plata SRL",
+    "profession": "Supervisor de Operaciones",
+    "dniCuil": "20-27654321-9",
+    "phone": "+54 9 11 5890-3312",
+    "email": "dperez@logisticadelplata.com.ar",
+    "stage": "Segunda reunión agendada",
+    "priority": "Alta",
+    "planTitle": "Protección Grupo Familiar",
+    "objective": "Vida + salud complementaria",
+    "notes": "Confirmó reunión para revisar deducibles.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [
+      { "id": "st-106", "text": "Preparar 2 opciones de suma asegurada", "done": true },
+      { "id": "st-107", "text": "Enviar recordatorio 24h antes", "done": false }
+    ],
+    "stageHistory": [
+      { "id": "sh-104", "from": "Primera reunión realizada", "to": "Segunda reunión agendada", "at": "2026-12-22T16:10:00.000Z" }
+    ],
+    "meetingsDone": [
+      { "id": "mtg-103", "title": "1ª Reunión diagnóstica", "date": "2026-12-18", "notes": "Interés en cobertura titular y cónyuge." }
+    ],
+    "social": {
+      "instagram": "",
+      "linkedin": "linkedin.com/in/diego-perez-log",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "2 hijos menores.",
+      "birthDate": "1979-11-03",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-05",
+    "name": "Valeria Soledad Ruiz",
+    "company": "Estudio Jurídico Ruiz",
+    "profession": "Abogada",
+    "dniCuil": "27-33112244-8",
+    "phone": "+54 9 11 6422-1904",
+    "email": "vruiz@estudioruiz.ar",
+    "stage": "Propuesta aceptada y en trámite de alta",
+    "priority": "Alta",
+    "planTitle": "Plan Ejecutiva Integral",
+    "objective": "Respaldo de ingresos y ahorro",
+    "notes": "Falta validar DDJJ médica en portal.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 165000,
+    "policies": [
+      {
+        "id": "pol-105",
+        "code": "VID-90114",
+        "carrier": "Prudential",
+        "category": "Vida y Retiro",
+        "plan": "Vida Activa",
+        "currency": "ARS",
+        "premiumArs": 165000,
+        "startDate": "2027-01-01",
+        "expiresAt": "2027-02-01"
+      }
+    ],
+    "steps": [
+      { "id": "st-108", "text": "Verificar firma digital de solicitud", "done": false }
+    ],
+    "stageHistory": [
+      { "id": "sh-105", "from": "Propuesta presentada", "to": "Propuesta aceptada y en trámite de alta", "at": "2026-12-28T10:00:00.000Z" }
+    ],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@dra.valeriaruiz",
+      "linkedin": "linkedin.com/in/valeria-ruiz-abogada",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "Sin hijos.",
+      "birthDate": "1988-07-19",
+      "pet": "Gato negro"
+    }
+  },
+  {
+    "id": "seed-p-06",
+    "name": "Sebastián Andrés Morales",
+    "company": "Panadería La Espiga",
+    "profession": "Emprendedor Gastronómico",
+    "dniCuil": "20-35441122-3",
+    "phone": "+54 9 11 5201-9941",
+    "email": "seba@laespiga.com.ar",
+    "stage": "Contactar prospecto",
+    "priority": "Media",
+    "planTitle": "Cobertura Base",
+    "objective": "Respaldo integral",
+    "notes": "Referido por Martín Gómez.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [
+      { "id": "st-109", "text": "Enviar mensaje inicial por WhatsApp", "done": false }
+    ],
+    "stageHistory": [
+      { "id": "sh-106", "from": null, "to": "Contactar prospecto", "at": "2026-12-29T09:15:00.000Z" }
+    ],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@laespiga.bernal",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "Socio en emprendimiento familiar.",
+      "birthDate": "1991-05-28",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-07",
+    "name": "Carolina Beatriz Castro",
+    "company": "Arquitectura Castro",
+    "profession": "Arquitecta",
+    "dniCuil": "27-30998877-6",
+    "phone": "+54 9 11 6789-4102",
+    "email": "carolina@castroarq.com.ar",
+    "stage": "Cliente activo",
+    "priority": "Media",
+    "planTitle": "Cartera Mixta Profesional",
+    "objective": "Protección + ahorro",
+    "notes": "Vencimiento próximo en 15 días; coordinar renovación.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 124000,
+    "policies": [
+      {
+        "id": "pol-106",
+        "code": "AP-77213",
+        "carrier": "Allianz",
+        "category": "Accidentes Personales",
+        "plan": "AP Obra y Estudio",
+        "currency": "ARS",
+        "premiumArs": 124000,
+        "startDate": "2026-02-16",
+        "expiresAt": "2027-01-16"
+      }
+    ],
+    "steps": [
+      { "id": "st-110", "text": "Ofrecer renovación mensual o trimestral", "done": false }
+    ],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@castro.arq",
+      "linkedin": "linkedin.com/in/carolina-castro-arq",
+      "facebook": "",
+      "website": "castroarq.com.ar",
+      "familyNotes": "1 hijo.",
+      "birthDate": "1984-12-08",
+      "pet": "Labrador"
+    }
+  },
+  {
+    "id": "seed-p-08",
+    "name": "Federico Nicolás Herrera",
+    "company": "Distribuidora Sur",
+    "profession": "Vendedor Mayorista",
+    "dniCuil": "20-32887766-1",
+    "phone": "+54 9 11 5311-6028",
+    "email": "fherrera@distsur.com.ar",
+    "stage": "Primera reunión agendada",
+    "priority": "Baja",
+    "planTitle": "Respaldo Personal",
+    "objective": "Conocer opciones de vida",
+    "notes": "Disponibilidad solo después de las 18:00.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [
+      { "id": "st-111", "text": "Enviar enlace de videollamada", "done": true }
+    ],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "Soltero.",
+      "birthDate": "1987-01-30",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-09",
+    "name": "Natalia Andrea Romero",
+    "company": "Clínica del Parque",
+    "profession": "Lic. en Kinesiología",
+    "dniCuil": "27-36123456-9",
+    "phone": "+54 9 11 6045-7120",
+    "email": "nromero@clinicadelparque.com.ar",
+    "stage": "Segunda reunión realizada",
+    "priority": "Alta",
+    "planTitle": "Plan Salud y Retiro",
+    "objective": "Ahorro previsional",
+    "notes": "Pidió ajustar cuota a $110.000.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [
+      { "id": "st-112", "text": "Recotizar plan con prima ajustada", "done": false }
+    ],
+    "stageHistory": [],
+    "meetingsDone": [
+      { "id": "mtg-104", "title": "2ª Reunión de cierre", "date": "2026-12-27", "notes": "Ajuste de monto solicitado." }
+    ],
+    "social": {
+      "instagram": "@lic.nataliaromero",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "Pareja estable.",
+      "birthDate": "1992-08-14",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-10",
+    "name": "Javier Alejandro Torres",
+    "company": "TecnoRed Quilmes",
+    "profession": "Técnico en Redes",
+    "dniCuil": "20-34119988-5",
+    "phone": "+54 9 11 5990-1244",
+    "email": "jtorres@tecnored.ar",
+    "stage": "Reagendar",
+    "priority": "Media",
+    "planTitle": "Cobertura Base",
+    "objective": "Protección por accidentes",
+    "notes": "Pidió pasar reunión para la segunda semana de enero.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [
+      { "id": "st-113", "text": "Proponer horarios del 11 al 15 de enero", "done": false }
+    ],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "linkedin.com/in/javier-torres-net",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "1 hijo.",
+      "birthDate": "1989-06-05",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-11",
+    "name": "Sofía Magalí Benítez",
+    "company": "Diseño & Marca Studio",
+    "profession": "Diseñadora Gráfica",
+    "dniCuil": "27-37884411-0",
+    "phone": "+54 9 11 6512-3089",
+    "email": "sofia@disenoymarca.ar",
+    "stage": "Primera reunión realizada",
+    "priority": "Media",
+    "planTitle": "Freelance Seguro",
+    "objective": "Cobertura médica y vida",
+    "notes": "Buena receptividad en la primera charla.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [
+      { "id": "st-114", "text": "Agendar 2ª reunión", "done": false }
+    ],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@sofiabenitez.dg",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "Vive sola.",
+      "birthDate": "1994-10-21",
+      "pet": "Conejo enano"
+    }
+  },
+  {
+    "id": "seed-p-12",
+    "name": "Pablo Maximiliano Acosta",
+    "company": "Metalúrgica Acosta",
+    "profession": "Jefe de Planta",
+    "dniCuil": "20-26554433-2",
+    "phone": "+54 9 11 4710-8820",
+    "email": "pacosta@metalacosta.com.ar",
+    "stage": "Cliente activo",
+    "priority": "Urgente",
+    "planTitle": "Respaldo Familiar Mayor",
+    "objective": "Vida + retiro",
+    "notes": "Renovación vencida hace unos días; contactar hoy.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 210000,
+    "policies": [
+      {
+        "id": "pol-107",
+        "code": "VID-60219",
+        "carrier": "Zurich",
+        "category": "Vida y Retiro",
+        "plan": "Vida Ejecutiva",
+        "currency": "ARS",
+        "premiumArs": 210000,
+        "startDate": "2025-12-20",
+        "expiresAt": "2026-12-28"
+      }
+    ],
+    "steps": [
+      { "id": "st-115", "text": "Gestionar rehabilitación sin recargos", "done": false }
+    ],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "Esposa y 3 hijos.",
+      "birthDate": "1976-03-11",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-13",
+    "name": "Florencia Agostina Medina",
+    "company": "Farmacia Central",
+    "profession": "Farmacéutica",
+    "dniCuil": "27-32445566-7",
+    "phone": "+54 9 11 6333-4510",
+    "email": "fmedina@farmaciacentral.ar",
+    "stage": "No interesado",
+    "priority": "Baja",
+    "planTitle": "Cobertura Base",
+    "objective": "Sin objetivo activo",
+    "notes": "Ya cuenta con cobertura corporativa.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1986-07-02",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-14",
+    "name": "Lucas Matías Vega",
+    "company": "Vega Construcciones",
+    "profession": "Maestro Mayor de Obras",
+    "dniCuil": "20-31990011-4",
+    "phone": "+54 9 11 5502-8173",
+    "email": "lucas@vegaconstrucciones.ar",
+    "stage": "Cliente activo",
+    "priority": "Media",
+    "planTitle": "AP + Vida Obra",
+    "objective": "Protección laboral",
+    "notes": "Al día con los pagos.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 88000,
+    "policies": [
+      {
+        "id": "pol-108",
+        "code": "AP-99310",
+        "carrier": "Sancor Seguros",
+        "category": "Accidentes Personales",
+        "plan": "AP Constructor",
+        "currency": "ARS",
+        "premiumArs": 88000,
+        "startDate": "2026-08-01",
+        "expiresAt": "2027-04-01"
+      }
+    ],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "2 hijos.",
+      "birthDate": "1985-12-27",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-15",
+    "name": "Camila Rocío Navarro",
+    "company": "Estética Integral Norte",
+    "profession": "Cosmiatra",
+    "dniCuil": "27-38901234-3",
+    "phone": "+54 9 11 6812-0045",
+    "email": "camila@esteticanorte.ar",
+    "stage": "Contactar prospecto",
+    "priority": "Media",
+    "planTitle": "Cobertura Base",
+    "objective": "Respaldo integral",
+    "notes": "Solicitó información por formulario web.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [
+      { "id": "st-116", "text": "Llamar para coordinar 1ª reunión", "done": false }
+    ],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@camila.estetica",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1995-03-17",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-16",
+    "name": "Gustavo Daniel Molina",
+    "company": "Transporte Molina",
+    "profession": "Transportista",
+    "dniCuil": "20-25112233-8",
+    "phone": "+54 9 11 4901-5567",
+    "email": "gmolina@transportemolina.ar",
+    "stage": "Propuesta presentada",
+    "priority": "Alta",
+    "planTitle": "Vida y Retiro Familiar",
+    "objective": "Respaldo de cónyuge",
+    "notes": "En evaluación con su contador.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "Esposa y 2 hijos adultos.",
+      "birthDate": "1974-06-09",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-17",
+    "name": "Antonella Giselle Ortiz",
+    "company": "Agencia de Viajes Sur",
+    "profession": "Agente de Turismo",
+    "dniCuil": "27-35667788-1",
+    "phone": "+54 9 11 6190-3321",
+    "email": "aortiz@viajessur.ar",
+    "stage": "Cliente activo",
+    "priority": "Baja",
+    "planTitle": "Protección Personal",
+    "objective": "Vida base",
+    "notes": "Sin novedades.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 64000,
+    "policies": [
+      {
+        "id": "pol-109",
+        "code": "VID-11204",
+        "carrier": "MetLife",
+        "category": "Vida y Retiro",
+        "plan": "Vida Esencial",
+        "currency": "ARS",
+        "premiumArs": 64000,
+        "startDate": "2026-05-01",
+        "expiresAt": "2027-05-01"
+      }
+    ],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@anto.viajes",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1991-11-29",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-18",
+    "name": "Hernán Darío Silva",
+    "company": "Silva & Cía",
+    "profession": "Despachante de Aduana",
+    "dniCuil": "20-28443322-6",
+    "phone": "+54 9 11 5600-9012",
+    "email": "hsilva@silvacia.ar",
+    "stage": "Segunda reunión agendada",
+    "priority": "Media",
+    "planTitle": "Plan Retiro",
+    "objective": "Ahorro en pesos ajustables",
+    "notes": "Reunión agendada para el martes.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "linkedin.com/in/hernan-silva-aduana",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1981-01-14",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-19",
+    "name": "Romina Cecilia Delgado",
+    "company": "Colegio del Sol",
+    "profession": "Docente",
+    "dniCuil": "27-34556677-4",
+    "phone": "+54 9 11 6288-1140",
+    "email": "rdelgado@colegiodelsol.ar",
+    "stage": "Propuesta aceptada y en trámite de alta",
+    "priority": "Media",
+    "planTitle": "Protección Docente",
+    "objective": "Vida + accidentes",
+    "notes": "En espera de confirmación de débito.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "1 hijo.",
+      "birthDate": "1989-09-07",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-20",
+    "name": "Rodrigo Emanuel Castro",
+    "company": "Castro Electrónica",
+    "profession": "Técnico Electrónico",
+    "dniCuil": "20-33998811-9",
+    "phone": "+54 9 11 5774-2280",
+    "email": "rcastro@castroelec.ar",
+    "stage": "Cliente activo",
+    "priority": "Media",
+    "planTitle": "Cobertura Autónomo",
+    "objective": "AP + vida",
+    "notes": "Vence en 25 días.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 79000,
+    "policies": [
+      {
+        "id": "pol-110",
+        "code": "AP-50112",
+        "carrier": "La Segunda",
+        "category": "Accidentes Personales",
+        "plan": "AP Técnico",
+        "currency": "ARS",
+        "premiumArs": 79000,
+        "startDate": "2026-04-26",
+        "expiresAt": "2027-01-26"
+      }
+    ],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1988-02-04",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-21",
+    "name": "Brenda Yamila Núñez",
+    "company": "Núñez Consultora",
+    "profession": "Especialista en RRHH",
+    "dniCuil": "27-36778899-5",
+    "phone": "+54 9 11 6490-7712",
+    "email": "bnunez@nunezrrhh.ar",
+    "stage": "Primera reunión agendada",
+    "priority": "Alta",
+    "planTitle": "Plan Ejecutiva",
+    "objective": "Vida + ahorro",
+    "notes": "Muy interesada en beneficios fiscales.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "linkedin.com/in/brenda-nunez-rrhh",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1992-05-16",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-22",
+    "name": "Ezequiel Ramiro Ponce",
+    "company": "Ponce Inmobiliaria",
+    "profession": "Corredor Inmobiliario",
+    "dniCuil": "20-30112299-3",
+    "phone": "+54 9 11 5123-6644",
+    "email": "eponce@ponceinmo.ar",
+    "stage": "Cliente activo",
+    "priority": "Alta",
+    "planTitle": "Cartera Integral",
+    "objective": "Vida + retiro",
+    "notes": "Solicitó agregar cobertura para su socio.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 192000,
+    "policies": [
+      {
+        "id": "pol-111",
+        "code": "VID-73001",
+        "carrier": "Prudential",
+        "category": "Vida y Retiro",
+        "plan": "Vida Socios",
+        "currency": "ARS",
+        "premiumArs": 192000,
+        "startDate": "2026-07-01",
+        "expiresAt": "2027-06-01"
+      }
+    ],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@ponce.inmobiliaria",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1983-10-12",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-23",
+    "name": "Micaela Belén Ríos",
+    "company": "Ríos Nutrición",
+    "profession": "Lic. en Nutrición",
+    "dniCuil": "27-37112233-2",
+    "phone": "+54 9 11 6001-8899",
+    "email": "mrios@riosnutricion.ar",
+    "stage": "Segunda reunión realizada",
+    "priority": "Media",
+    "planTitle": "Plan Profesional",
+    "objective": "Retiro y salud",
+    "notes": "Pendiente confirmación de fecha de inicio.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@mica.nutricion",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1993-08-22",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-24",
+    "name": "Claudio Fabián Pereyra",
+    "company": "Pereyra Servicios",
+    "profession": "Electricista Matriculado",
+    "dniCuil": "20-27110099-0",
+    "phone": "+54 9 11 4822-3311",
+    "email": "cpereyra@pereyraserv.ar",
+    "stage": "Reagendar",
+    "priority": "Baja",
+    "planTitle": "AP Base",
+    "objective": "Cobertura laboral",
+    "notes": "Sin respuesta en último llamado.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1978-04-04",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-25",
+    "name": "Agustina Laura Cabrera",
+    "company": "Cabrera Legal",
+    "profession": "Escribana",
+    "dniCuil": "27-31887744-5",
+    "phone": "+54 9 11 6543-9876",
+    "email": "acabrera@cabreralegal.ar",
+    "stage": "Cliente activo",
+    "priority": "Alta",
+    "planTitle": "Retiro y Protección",
+    "objective": "Capitalización",
+    "notes": "Excelente cumplimiento.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 230000,
+    "policies": [
+      {
+        "id": "pol-112",
+        "code": "RET-80912",
+        "carrier": "Allianz",
+        "category": "Vida y Retiro",
+        "plan": "Retiro Platinum",
+        "currency": "ARS",
+        "premiumArs": 230000,
+        "startDate": "2026-02-01",
+        "expiresAt": "2027-08-01"
+      }
+    ],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "linkedin.com/in/agustina-cabrera",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1985-01-25",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-26",
+    "name": "Leandro Gabriel Flores",
+    "company": "Flores Imprenta",
+    "profession": "Encargado de Producción",
+    "dniCuil": "20-32114455-7",
+    "phone": "+54 9 11 5409-1212",
+    "email": "lflores@floresimprenta.ar",
+    "stage": "Contactar prospecto",
+    "priority": "Media",
+    "planTitle": "Cobertura Base",
+    "objective": "Vida familiar",
+    "notes": "Ingreso desde campaña de LinkedIn.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1986-12-02",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-27",
+    "name": "Yamila Paola Giménez",
+    "company": "Giménez Moda",
+    "profession": "Comerciante",
+    "dniCuil": "27-35001122-8",
+    "phone": "+54 9 11 6711-4455",
+    "email": "ygimenez@gimenezmoda.ar",
+    "stage": "Propuesta presentada",
+    "priority": "Media",
+    "planTitle": "Plan Comercial",
+    "objective": "Vida y accidentes",
+    "notes": "Evaluando dos tramos de suma.",
+    "archived": false,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "@gimenez.moda",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1990-07-31",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-28",
+    "name": "Ignacio Tomás Domínguez",
+    "company": "Domínguez Software",
+    "profession": "Desarrollador Full-Stack",
+    "dniCuil": "20-36991122-1",
+    "phone": "+54 9 11 5987-6543",
+    "email": "idom@dominguezdev.ar",
+    "stage": "Cliente activo",
+    "priority": "Media",
+    "planTitle": "Retiro Tech",
+    "objective": "Ahorro de largo plazo",
+    "notes": "Prefiere comunicación por correo.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 155000,
+    "policies": [
+      {
+        "id": "pol-113",
+        "code": "RET-44901",
+        "carrier": "Zurich",
+        "category": "Vida y Retiro",
+        "plan": "Retiro Global",
+        "currency": "ARS",
+        "premiumArs": 155000,
+        "startDate": "2026-09-01",
+        "expiresAt": "2027-09-01"
+      }
+    ],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "linkedin.com/in/ignacio-dominguez-dev",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1993-03-08",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-29",
+    "name": "Patricia Alejandra Vázquez",
+    "company": "Vázquez Salud",
+    "profession": "Enfermera Universitaria",
+    "dniCuil": "27-29445511-6",
+    "phone": "+54 9 11 6112-9090",
+    "email": "pvazquez@vazquezsalud.ar",
+    "stage": "No interesado",
+    "priority": "Baja",
+    "planTitle": "Cobertura Base",
+    "objective": "Cerrado sin contratación",
+    "notes": "No desea sumar cuotas mensuales por ahora.",
+    "archived": true,
+    "policiesCount": 0,
+    "amountArs": 0,
+    "policies": [],
+    "steps": [],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1981-09-19",
+      "pet": ""
+    }
+  },
+  {
+    "id": "seed-p-30",
+    "name": "Sergio Adrián Ibáñez",
+    "company": "Ibáñez Logística",
+    "profession": "Coordinador de Flota",
+    "dniCuil": "20-28990044-9",
+    "phone": "+54 9 11 5344-7788",
+    "email": "sibanez@ibanezlog.ar",
+    "stage": "Propuesta aceptada y en trámite de alta",
+    "priority": "Urgente",
+    "planTitle": "Protección Integral",
+    "objective": "Vida + AP",
+    "notes": "Prioridad alta para cierre de mes.",
+    "archived": false,
+    "policiesCount": 1,
+    "amountArs": 135000,
+    "policies": [
+      {
+        "id": "pol-114",
+        "code": "VID-33219",
+        "carrier": "Sancor Seguros",
+        "category": "Vida y Retiro",
+        "plan": "Vida Activa",
+        "currency": "ARS",
+        "premiumArs": 135000,
+        "startDate": "2027-01-01",
+        "expiresAt": "2027-02-01"
+      }
+    ],
+    "steps": [
+      { "id": "st-117", "text": "Confirmar emisión de póliza", "done": false }
+    ],
+    "stageHistory": [],
+    "meetingsDone": [],
+    "social": {
+      "instagram": "",
+      "linkedin": "",
+      "facebook": "",
+      "website": "",
+      "familyNotes": "",
+      "birthDate": "1982-06-27",
+      "pet": ""
+    }
+  }
+]

@@ -1,46 +1,51 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CrmIcon } from "./CrmIcon";
 
-const FALLBACK_PRODUCTS = [
-  { id: "pr-1", category: "Seguros de vida / ahorro", name: "Zurich Option", detail: "Vida y ahorro flexible", active: true },
-  { id: "pr-2", category: "Seguros de vida / ahorro", name: "Zurich Invest", detail: "Capitalización con inversión", active: true },
-  { id: "pr-3", category: "Seguros de vida / ahorro", name: "Zurich Advanced", detail: "Protección integral", active: true },
-  { id: "pr-4", category: "Seguros de vida / ahorro", name: "Zurich Easy life", detail: "Vida simple", active: true },
-  { id: "pr-5", category: "Seguros de vida / ahorro", name: "Zurich University", detail: "Proyecto educativo", active: true },
-  { id: "pr-6", category: "Seguros de vida / ahorro", name: "Zurich Impact", detail: "Impacto sostenible", active: true },
-  { id: "pr-7", category: "Inversión / Custodia", name: "Pershing", detail: "Custodia internacional", active: true },
-  { id: "pr-8", category: "Inversión / Custodia", name: "ITA Evo", detail: "Cartera evolutiva", active: true },
-  { id: "pr-9", category: "Inversión / Custodia", name: "ITA Platinum", detail: "Banca privada", active: true },
-  { id: "pr-10", category: "Inversión / Custodia", name: "ITA Access", detail: "Acceso global", active: true },
-  { id: "pr-11", category: "Inversión / Custodia", name: "Balanz", detail: "Mercado local y exterior", active: true },
-  { id: "pr-12", category: "Inversión / Custodia", name: "Inviu", detail: "Inversión digital", active: true },
-  { id: "pr-13", category: "Salud / Protección", name: "BMI", detail: "Salud internacional", active: true },
-  { id: "pr-14", category: "Salud / Protección", name: "American Fidelity", detail: "Protección complementaria", active: true },
-];
+function formatArs(amount) {
+  const num = Number(amount) || 0;
+  const formatted = num.toLocaleString("es-AR", {
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `$ ${formatted}`;
+}
 
 export function PolicyModal({
   open,
   onClose,
   onAddPolicy,
-  products = FALLBACK_PRODUCTS,
+  products = [],
   existingPolicies = [],
   onDeletePolicy,
 }) {
   const activeProducts = useMemo(
-    () => (products.length ? products : FALLBACK_PRODUCTS).filter((p) => p.active !== false),
+    () =>
+      (Array.isArray(products) ? products : []).filter(
+        (p) => p.active !== false
+      ),
     [products]
   );
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(activeProducts.map((p) => p.category)));
-    return unique.length ? unique : ["Seguros de vida / ahorro"];
-  }, [activeProducts]);
+  const categories = useMemo(
+    () =>
+      Array.from(
+        new Set(activeProducts.map((p) => p.category).filter(Boolean))
+      ),
+    [activeProducts]
+  );
 
-  const [category, setCategory] = useState(categories[0]);
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  const [category, setCategory] = useState("");
   const [plan, setPlan] = useState("");
   const [code, setCode] = useState("");
-  const [premiumUsd, setPremiumUsd] = useState("");
+  const [premiumArs, setPremiumArs] = useState("");
+  const [startDate, setStartDate] = useState(todayIso);
   const [expiresAt, setExpiresAt] = useState("");
   const [error, setError] = useState("");
+
+  const backdropMouseDownRef = useRef(false);
+  const lastProductKeyRef = useRef("");
 
   const plansInCategory = useMemo(
     () => activeProducts.filter((p) => p.category === category),
@@ -49,23 +54,52 @@ export function PolicyModal({
 
   useEffect(() => {
     if (!open) return;
-    const defaultCat = categories[0];
-    const firstPlan =
-      activeProducts.find((p) => p.category === defaultCat)?.name || "Zurich Option";
+    const defaultCat = categories[0] || "";
+    const firstProd = activeProducts.find((p) => p.category === defaultCat);
+    const initialAmount = Number(firstProd?.premiumArs ?? 0) || 0;
+
     setCategory(defaultCat);
-    setPlan(firstPlan);
+    setPlan(firstProd?.name || "");
     setCode("");
-    setPremiumUsd("");
+    setPremiumArs(initialAmount > 0 ? String(initialAmount) : "");
+    setStartDate(new Date().toISOString().slice(0, 10));
     setExpiresAt("");
     setError("");
+    lastProductKeyRef.current = firstProd
+      ? `${defaultCat}::${firstProd.name}`
+      : "";
   }, [open, categories, activeProducts]);
 
   useEffect(() => {
-    if (!plansInCategory.length) return;
-    if (!plansInCategory.some((p) => p.name === plan)) {
-      setPlan(plansInCategory[0].name);
+    if (!open || !plansInCategory.length) {
+      if (open) setPlan("");
+      return;
     }
-  }, [plansInCategory, plan]);
+    const currentInCat = plansInCategory.find((p) => p.name === plan);
+    const chosen = currentInCat || plansInCategory[0];
+    if (!currentInCat) {
+      setPlan(chosen.name);
+    }
+
+    const key = `${category}::${chosen.name}`;
+    if (key !== lastProductKeyRef.current) {
+      lastProductKeyRef.current = key;
+      const refAmount = Number(chosen.premiumArs ?? 0) || 0;
+      setPremiumArs(refAmount > 0 ? String(refAmount) : "");
+    }
+  }, [open, plansInCategory, plan, category]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose?.();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -73,12 +107,27 @@ export function PolicyModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!plan.trim()) {
-      setError("Seleccioná o ingresá un producto o plan.");
+    if (!category || !plan.trim()) {
+      setError("Cargá al menos un producto activo en Firebase primero.");
+      return;
+    }
+    if (!startDate) {
+      setError("Ingresá la fecha de alta.");
+      return;
+    }
+    if (!expiresAt) {
+      setError("Ingresá la fecha de vencimiento.");
+      return;
+    }
+    if (expiresAt < startDate) {
+      setError("La fecha de vencimiento no puede ser anterior al alta.");
       return;
     }
 
-    const numericPremium = Number(String(premiumUsd).replace(/[^\d.]/g, "")) || 0;
+    const numericAmount =
+      Number(String(premiumArs).replace(/[^\d.,]/g, "").replace(",", ".")) ||
+      0;
+
     onAddPolicy?.({
       id: `pol-${Date.now()}`,
       category,
@@ -86,8 +135,10 @@ export function PolicyModal({
       plan: plan.trim(),
       detail: selectedProduct?.detail || "",
       code: code.trim() || `POL-${Math.floor(100 + Math.random() * 900)}`,
-      premiumUsd: numericPremium,
-      expiresAt: expiresAt || "2027-12-31",
+      currency: "ARS",
+      premiumArs: numericAmount,
+      startDate,
+      expiresAt,
     });
 
     onClose?.();
@@ -95,145 +146,207 @@ export function PolicyModal({
 
   return (
     <div
-      onClick={(e) => e.target === e.currentTarget && onClose?.()}
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/55 p-4"
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose?.();
+        }
+        backdropMouseDownRef.current = false;
+      }}
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between bg-[#0f1c2e] px-6 py-4 text-white">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="bg-bg-card border-border w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl"
+      >
+        <div className="bg-navy-header flex items-center justify-between px-6 py-4 text-white">
           <div>
-            <h3 className="text-sm font-bold">Nueva póliza y coberturas</h3>
-            <p className="text-[11px] text-sky-300">
-              Vinculado a Productos y Convenios activos
+            <h3 className="text-base font-bold text-white">Nueva póliza</h3>
+            <p className="text-xs text-sky-200">
+              Valores en pesos argentinos (ARS).
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-lg px-2 py-1 text-slate-300 hover:bg-white/10 hover:text-white"
+            aria-label="Cerrar modal"
+            className="cursor-pointer rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
           >
-            ✕
+            <CrmIcon name="close" className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="max-h-[82vh] space-y-3.5 overflow-y-auto p-6">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#0f1c2e]">
-              Categoría / Convenio
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e]"
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-3.5 px-6 py-5">
+          {categories.length === 0 ? (
+            <p className="border-border bg-bg-main text-text-muted rounded-xl border border-dashed p-4 text-center text-xs">
+              No hay productos activos en Firebase. Agregá uno en la sección
+              Productos.
+            </p>
+          ) : (
+            <>
+              <div>
+                <label
+                  htmlFor="policy-category"
+                  className="crm-label-micro mb-1 block"
+                >
+                  Categoría / Compañía
+                </label>
+                <select
+                  id="policy-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="crm-input w-full"
+                >
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="policy-plan"
+                  className="crm-label-micro mb-1 block"
+                >
+                  Plan / Producto
+                </label>
+                <select
+                  id="policy-plan"
+                  value={plan}
+                  onChange={(e) => setPlan(e.target.value)}
+                  className="crm-input w-full"
+                >
+                  {plansInCategory.map((p) => (
+                    <option key={p.id} value={p.name}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#0f1c2e]">
-              Producto o aseguradora
-            </label>
-            <select
-              value={plan}
-              onChange={(e) => setPlan(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e]"
-            >
-              {plansInCategory.map((p) => (
-                <option key={p.id} value={p.name}>
-                  {p.name} — {p.detail}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#0f1c2e]">
+            <label htmlFor="policy-code" className="crm-label-micro mb-1 block">
               Número de póliza o cuenta
             </label>
             <input
+              id="policy-code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Ej: BMI-209 o ZUR-8841"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e]"
+              placeholder="Ej. POL-48291"
+              className="crm-input w-full"
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="policy-premium"
+              className="crm-label-micro mb-1 block"
+            >
+              Prima / aporte (ARS)
+            </label>
+            <input
+              id="policy-premium"
+              value={premiumArs}
+              onChange={(e) => setPremiumArs(e.target.value)}
+              placeholder="Ej. 185000"
+              className="crm-input crm-tabular w-full font-semibold"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0f1c2e]">
-                Prima / aporte (USD)
+              <label
+                htmlFor="policy-start-date"
+                className="crm-label-micro mb-1 block"
+              >
+                Fecha de alta
               </label>
               <input
-                value={premiumUsd}
-                onChange={(e) => setPremiumUsd(e.target.value)}
-                placeholder="Ej: 310"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e]"
+                id="policy-start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="crm-input crm-tabular w-full"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0f1c2e]">
-                Vencimiento
+              <label
+                htmlFor="policy-expires-at"
+                className="crm-label-micro mb-1 block"
+              >
+                Fecha de vencimiento
               </label>
               <input
+                id="policy-expires-at"
                 type="date"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e]"
+                className="crm-input crm-tabular w-full"
               />
             </div>
           </div>
 
-          {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+          {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="border-border text-text-main hover:bg-bg-main cursor-pointer rounded-xl border px-4 py-2 text-sm font-semibold transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+              disabled={categories.length === 0}
+              className="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
             >
               Agregar póliza
             </button>
           </div>
 
           {existingPolicies.length > 0 && (
-            <div className="space-y-2 border-t border-slate-100 pt-4">
-              <p className="text-[11px] font-bold uppercase text-slate-500">
+            <div className="border-border space-y-2 border-t pt-3">
+              <p className="crm-label-micro">
                 Pólizas cargadas ({existingPolicies.length})
               </p>
-              {existingPolicies.map((pol) => (
-                <div
-                  key={pol.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs"
-                >
-                  <div>
-                    <strong className="text-[#0f1c2e]">{pol.plan || pol.carrier}</strong>{" "}
-                    <span className="text-[#0082c8]">({pol.code})</span>
-                    <p className="text-[11px] text-slate-500">
-                      Prima: USD {(pol.premiumUsd || 0).toLocaleString("en-US")} • Vence{" "}
-                      {pol.expiresAt}
-                    </p>
+              <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
+                {existingPolicies.map((pol) => (
+                  <div
+                    key={pol.id}
+                    className="border-border bg-bg-main flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-navy-ink truncate font-bold">
+                        {pol.plan || pol.carrier}{" "}
+                        <span className="text-accent font-semibold">
+                          ({pol.code})
+                        </span>
+                      </p>
+                      <p className="crm-tabular text-text-muted text-xs">
+                        {formatArs(pol.premiumArs ?? 0)} • Alta{" "}
+                        {pol.startDate || "—"} • Vence {pol.expiresAt}
+                      </p>
+                    </div>
+                    {onDeletePolicy && (
+                      <button
+                        type="button"
+                        onClick={() => onDeletePolicy(pol.id)}
+                        className="shrink-0 cursor-pointer rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                      >
+                        Quitar
+                      </button>
+                    )}
                   </div>
-                  {onDeletePolicy && (
-                    <button
-                      type="button"
-                      onClick={() => onDeletePolicy(pol.id)}
-                      className="cursor-pointer rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50"
-                    >
-                      Quitar
-                    </button>
-                  )}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </form>

@@ -6,7 +6,7 @@ const DEMO_ACCOUNTS = [
     label: "Asesor 1 (Azul)",
     name: "Luciana Nieva",
     email: "luciana@lnfinanzas.com.ar",
-    accentClass: "text-[#0077b6]",
+    accentClass: "text-accent",
     totpDemo: "482910",
   },
   {
@@ -14,7 +14,7 @@ const DEMO_ACCOUNTS = [
     label: "Asesor 2 (Verde)",
     name: "Valeria Gómez",
     email: "valeria@lnfinanzas.com.ar",
-    accentClass: "text-[#059669]",
+    accentClass: "text-accent-emerald",
     totpDemo: "739104",
   },
 ];
@@ -48,7 +48,7 @@ export function AuthScreen({ onAuthenticated }) {
         label: "Asesora",
         name: email.split("@")[0],
         email: email.trim(),
-        accentClass: "text-[#0077b6]",
+        accentClass: "text-accent",
         totpDemo: "482910",
       };
     setActiveAccount(matched);
@@ -78,12 +78,12 @@ export function AuthScreen({ onAuthenticated }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f1f5f9] p-4 sm:p-6">
-      <div className="grid w-full max-w-[920px] overflow-hidden rounded-[22px] bg-white shadow-[0_20px_50px_rgba(15,23,42,0.12)] md:grid-cols-[380px_1fr]">
+    <div className="bg-bg-main flex min-h-screen items-center justify-center p-4 sm:p-6">
+      <div className="bg-bg-card grid w-full max-w-[920px] overflow-hidden rounded-[22px] shadow-[0_20px_50px_rgba(15,23,42,0.12)] md:grid-cols-[380px_1fr]">
         {/* Panel Izquierdo (Común a ambos pasos) */}
-        <aside className="flex flex-col justify-between bg-[#0f1c2e] p-8 text-white sm:p-10">
+        <aside className="bg-navy-header flex flex-col justify-between p-8 text-white sm:p-10">
           <div>
-            <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0077b6] shadow-md">
+            <div className="bg-accent mb-7 flex h-12 w-12 items-center justify-center rounded-2xl shadow-md">
               {/* Ícono de edificio/banco */}
               <svg
                 className="h-6 w-6 text-white"
@@ -100,22 +100,20 @@ export function AuthScreen({ onAuthenticated }) {
               </svg>
             </div>
 
-            <p className="text-[11px] font-bold tracking-[0.14em] text-[#38bdf8] uppercase">
+            <p className="text-accent-sky text-xs font-bold tracking-[0.14em] uppercase">
               CODE FOX LAB • DEMO
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">
               LN CRM Finanzas
             </h1>
-            <p className="mt-4 text-sm leading-relaxed text-slate-300">
+            <p className="mt-4 leading-relaxed text-slate-300">
               Acceso aislado por asesora con doble verificación (Google
               Authenticator TOTP), planes por etapa, seguros y agenda diaria.
             </p>
           </div>
 
           <div className="mt-12 border-t border-white/10 pt-6">
-            <h2 className="text-sm font-bold text-white">
-              Carteras 100% separadas
-            </h2>
+            <h2 className="text-white">Carteras 100% separadas</h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
               Cada administradora ve solo sus clientes, pólizas, alertas y
               turnos.
@@ -129,16 +127,16 @@ export function AuthScreen({ onAuthenticated }) {
             /* PASO 1: Iniciar sesión */
             <form onSubmit={handleStep1Submit} className="space-y-5">
               <div>
-                <p className="text-[11px] font-bold tracking-[0.12em] text-[#0077b6] uppercase">
+                <p className="text-accent text-xs font-bold tracking-[0.12em] uppercase">
                   PASO 1 DE 2 • ACCESO
                 </p>
-                <h2 className="mt-1 text-2xl font-bold text-slate-900">
+                <h2 className="text-text-main mt-1 text-2xl font-bold">
                   Iniciar sesión
                 </h2>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block font-semibold text-slate-700">
                   Correo electrónico
                 </label>
                 <input
@@ -146,19 +144,19 @@ export function AuthScreen({ onAuthenticated }) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="asesora@lnfinanzas.com.ar"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0077b6] focus:bg-white"
+                  className="crm-input focus:bg-bg-card w-full bg-slate-100 px-4 py-3"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block font-semibold text-slate-700">
                   Contraseña
                 </label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0077b6] focus:bg-white"
+                  className="crm-input focus:bg-bg-card w-full bg-slate-100 px-4 py-3"
                 />
               </div>
 
@@ -168,14 +166,14 @@ export function AuthScreen({ onAuthenticated }) {
 
               <button
                 type="submit"
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0077b6] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#006499]"
+                className="bg-accent hover:bg-accent-hover flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-bold text-white shadow-sm transition"
               >
                 <span>Continuar a Google Authenticator</span>
                 <span aria-hidden="true">→</span>
               </button>
 
-              <div className="border-t border-slate-200 pt-5">
-                <p className="mb-3 text-center text-xs font-semibold text-[#0077b6]">
+              <div className="border-border border-t pt-5">
+                <p className="text-accent mb-3 text-center text-xs font-semibold">
                   Acceso rápido demo (carteras 100% separadas)
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -188,11 +186,11 @@ export function AuthScreen({ onAuthenticated }) {
                         onClick={() => handleSelectQuickAccount(acc)}
                         className={`cursor-pointer rounded-xl border p-3 text-left transition ${
                           isSelected
-                            ? "border-[#0077b6] bg-sky-50/40"
-                            : "border-slate-200 bg-white hover:border-slate-300"
+                            ? "border-accent bg-sky-50/40"
+                            : "border-border bg-bg-card hover:border-border-input"
                         }`}
                       >
-                        <p className="text-xs font-bold text-slate-900">
+                        <p className="text-text-main text-xs font-bold">
                           {acc.label}
                         </p>
                         <p className={`mt-0.5 text-xs font-medium ${acc.accentClass}`}>
@@ -209,7 +207,7 @@ export function AuthScreen({ onAuthenticated }) {
             <form onSubmit={handleVerifySubmit} className="space-y-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[11px] font-bold tracking-[0.12em] text-[#0077b6] uppercase">
+                  <p className="text-accent text-xs font-bold tracking-[0.12em] uppercase">
                     PASO 2 DE 2 • VERIFICACIÓN TOTP
                   </p>
                 </div>
@@ -219,16 +217,16 @@ export function AuthScreen({ onAuthenticated }) {
                     setStep(1);
                     setError("");
                   }}
-                  className="cursor-pointer text-xs font-semibold text-[#0f1c2e] hover:underline"
+                  className="text-navy-ink cursor-pointer text-xs font-semibold hover:underline"
                 >
                   Cambiar cuenta
                 </button>
               </div>
 
               {/* Tarjeta Google Authenticator */}
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="border-border flex items-center justify-between gap-3 rounded-2xl border bg-slate-50/70 p-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-xs">
+                  <div className="border-border bg-bg-card flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border shadow-xs">
                     {/* Ícono QR */}
                     <svg
                       className="h-7 w-7 text-slate-800"
@@ -245,15 +243,15 @@ export function AuthScreen({ onAuthenticated }) {
                     </svg>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-900">
+                    <p className="text-text-main font-bold">
                       Google Authenticator
                     </p>
-                    <p className="truncate text-xs font-medium text-[#0077b6]">
+                    <p className="text-accent truncate text-xs font-medium">
                       {activeAccount.email}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="text-text-muted mt-0.5 text-xs">
                       Código demo:{" "}
-                      <span className="font-mono font-bold text-[#0077b6]">
+                      <span className="text-accent font-mono font-bold">
                         {activeAccount.totpDemo}
                       </span>
                     </p>
@@ -263,14 +261,14 @@ export function AuthScreen({ onAuthenticated }) {
                 <button
                   type="button"
                   onClick={handleAutofillTotp}
-                  className="shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0077b6] shadow-xs transition hover:border-[#0077b6] hover:bg-sky-50"
+                  className="border-border bg-bg-card text-accent hover:border-accent shrink-0 cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-bold shadow-xs transition hover:bg-sky-50"
                 >
                   Autocompletar
                 </button>
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block font-semibold text-slate-700">
                   Código de 6 dígitos
                 </label>
                 <input
@@ -284,7 +282,7 @@ export function AuthScreen({ onAuthenticated }) {
                     setError("");
                   }}
                   placeholder="• • • • • •"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-100 px-4 py-3.5 text-center font-mono text-lg font-bold tracking-[0.5em] text-slate-900 outline-none transition focus:border-[#0077b6] focus:bg-white"
+                  className="crm-input focus:bg-bg-card w-full bg-slate-100 px-4 py-3.5 text-center font-mono text-lg font-bold tracking-[0.5em]"
                 />
               </div>
 
@@ -294,7 +292,7 @@ export function AuthScreen({ onAuthenticated }) {
 
               <button
                 type="submit"
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0f1c2e] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#1a2d47]"
+                className="bg-navy-header flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#1a2d47]"
               >
                 <svg
                   className="h-4 w-4 text-slate-300"

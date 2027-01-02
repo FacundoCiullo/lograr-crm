@@ -1,0 +1,100 @@
+[
+  {
+    "id": "pr-zurich-option",
+    "category": "Seguros de vida / ahorro",
+    "name": "Zurich Option",
+    "detail": "Plan de protección y ahorro flexible",
+    "active": true
+  },
+  {
+    "id": "pr-zurich-invest",
+    "category": "Inversión / Custodia",
+    "name": "Zurich Invest",
+    "detail": "Soluciones de inversión y capitalización",
+    "active": true
+  },
+  {
+    "id": "pr-zurich-advanced",
+    "category": "Seguros de vida / ahorro",
+    "name": "Zurich Advanced",
+    "detail": "Cobertura avanzada con proyección financiera",
+    "active": true
+  },
+  {
+    "id": "pr-zurich-easy-life",
+    "category": "Seguros de vida / ahorro",
+    "name": "Zurich Easy life",
+    "detail": "Protección de vida simple y accesible",
+    "active": true
+  },
+  {
+    "id": "pr-zurich-university",
+    "category": "Seguros de vida / ahorro",
+    "name": "Zurich University",
+    "detail": "Planificación educativa a largo plazo",
+    "active": true
+  },
+  {
+    "id": "pr-zurich-impact",
+    "category": "Seguros de vida / ahorro",
+    "name": "Zurich Impact",
+    "detail": "Cobertura y acumulación con enfoque de impacto",
+    "active": true
+  },
+  {
+    "id": "pr-pershing",
+    "category": "Inversión / Custodia",
+    "name": "Pershing",
+    "detail": "Custodia y operatoria financiera internacional",
+    "active": true
+  },
+  {
+    "id": "pr-ita-evo",
+    "category": "Inversión / Custodia",
+    "name": "ITA Evo",
+    "detail": "Estrategia de inversión evolutiva",
+    "active": true
+  },
+  {
+    "id": "pr-ita-platinum",
+    "category": "Inversión / Custodia",
+    "name": "ITA Platinum",
+    "detail": "Portafolio patrimonial de alto nivel",
+    "active": true
+  },
+  {
+    "id": "pr-ita-access",
+    "category": "Inversión / Custodia",
+    "name": "ITA Access",
+    "detail": "Acceso estructurado a mercados y fondos",
+    "active": true
+  },
+  {
+    "id": "pr-balanz",
+    "category": "Inversión / Custodia",
+    "name": "Balanz",
+    "detail": "Gestión de inversiones y renta fija/variable",
+    "active": true
+  },
+  {
+    "id": "pr-inviu",
+    "category": "Inversión / Custodia",
+    "name": "Inviu",
+    "detail": "Plataforma y soluciones de inversión",
+    "active": true
+  },
+  {
+    "id": "pr-bmi",
+    "category": "Salud / Protección",
+    "name": "BMI",
+    "detail": "Cobertura médica internacional y protección",
+    "active": true
+  },
+  {
+    "id": "pr-american-fidelity",
+    "category": "Salud / Protección",
+    "name": "American Fidelity",
+    "detail": "Protección complementaria y beneficios",
+    "active": true
+  }
+]

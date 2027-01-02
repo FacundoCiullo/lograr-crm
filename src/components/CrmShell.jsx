@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CrmIcon } from "./CrmIcon";
 
 const ALL_STAGES = [
   "Contactar prospecto",
@@ -17,7 +18,7 @@ const KANBAN_COLUMNS = [
   {
     id: "contacto",
     title: "CONTACTO & REUNIONES",
-    headerClass: "bg-sky-50/70 text-[#0f2942]",
+    headerClass: "kanban-col-contacto",
     stages: [
       "Contactar prospecto",
       "Primera reunión agendada",
@@ -29,34 +30,34 @@ const KANBAN_COLUMNS = [
   {
     id: "propuesta",
     title: "PROPUESTA",
-    headerClass: "bg-slate-50 text-[#0f2942]",
+    headerClass: "kanban-col-propuesta",
     stages: ["Propuesta presentada"],
   },
   {
     id: "alta",
     title: "ALTA / EN TRÁMITE",
-    headerClass: "bg-indigo-50/70 text-indigo-950",
+    headerClass: "kanban-col-alta",
     stages: ["Propuesta aceptada y en trámite de alta"],
   },
   {
     id: "activo",
     title: "CLIENTE ACTIVO",
-    headerClass: "bg-emerald-50 text-emerald-900",
+    headerClass: "kanban-col-activo",
     stages: ["Cliente activo"],
   },
   {
     id: "cerrado",
     title: "CERRADO / REAGENDAR",
-    headerClass: "bg-slate-50 text-slate-700",
+    headerClass: "kanban-col-cerrado",
     stages: ["No interesado", "Reagendar"],
   },
 ];
 
 const PRIORITY_STYLES = {
-  Urgente: "bg-red-600 text-white",
-  Alta: "bg-[#0f1c2e] text-white",
-  Media: "bg-[#0f1c2e] text-white",
-  Baja: "bg-slate-200 text-slate-800",
+  Urgente: "crm-case-pill case-urgent",
+  Alta: "bg-navy-header text-white",
+  Media: "crm-case-card case-normal",
+  Baja: "crm-case-card case-muted",
 };
 
 const VIEW_TITLES = {
@@ -69,21 +70,102 @@ const VIEW_TITLES = {
   history: "Historial",
 };
 
+function getInitials(name = "") {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "CL";
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
+function getPolicyAmountArs(pol) {
+  return Number(pol?.premiumArs ?? 0) || 0;
+}
+
+function getProspectAmountArs(prospect) {
+  const policies = Array.isArray(prospect?.policies) ? prospect.policies : [];
+  if (policies.length > 0) {
+    return policies.reduce((sum, pol) => sum + getPolicyAmountArs(pol), 0);
+  }
+  return Number(prospect?.amountArs ?? 0) || 0;
+}
+
+function getNearestExpirationMeta(prospect) {
+  const policies = Array.isArray(prospect?.policies) ? prospect.policies : [];
+  const dates = policies
+    .map((pol) => pol?.expiresAt || pol?.renewalDate)
+    .filter(Boolean)
+    .map((raw) => {
+      const iso = String(raw).slice(0, 10);
+      const parsed = new Date(`${iso}T00:00:00`);
+      return Number.isNaN(parsed.getTime()) ? null : { iso, parsed };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.parsed - b.parsed);
+
+  if (!dates.length) {
+    return {
+      status: "none",
+      diffDays: null,
+      label: "Sin vencimiento",
+      caseClass: "case-muted",
+    };
+  }
+
+  const nearest = dates[0];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((nearest.parsed - today) / 86400000);
+  const [y, m, d] = nearest.iso.split("-");
+  const formatted = y && m && d ? `${d}/${m}/${y}` : nearest.iso;
+
+  if (diffDays < 0) {
+    return {
+      status: "expired",
+      diffDays,
+      label: `Vencida (${formatted})`,
+      caseClass: "case-urgent",
+    };
+  }
+  if (diffDays <= 30) {
+    return {
+      status: "soon",
+      diffDays,
+      label: `Vence en ${diffDays}d (${formatted})`,
+      caseClass: "case-high",
+    };
+  }
+  return {
+    status: "ok",
+    diffDays,
+    label: `Vence ${formatted}`,
+    caseClass: "case-success",
+  };
+}
+
+function formatArs(value) {
+  return `$${(Number(value) || 0).toLocaleString("es-AR", {
+    maximumFractionDigits: 0,
+  })}`;
+}
+
 export function CrmShell({
   currentUser,
   prospects = [],
   alerts = [],
   appointments = [],
-  productsCount = 14,
+  productsCount = 0,
   activeView,
   onChangeView,
   onLogout,
   onOpenNewProspect,
   onSelectProspect,
   onUpdateStage,
+  onRestoreProspect,
   onDeleteProspect,
   onMarkAllAlertsRead,
-  onResetDemo,
   renderAgenda,
   renderProducts,
 }) {
@@ -96,25 +178,89 @@ export function CrmShell({
 
   const [subView, setSubView] = useState("kanban");
   const [search, setSearch] = useState("");
+  const [historySearch, setHistorySearch] = useState("");
   const [stageFilter, setStageFilter] = useState("Todas");
   const [priorityFilter, setPriorityFilter] = useState("Todas");
+  const [quickChip, setQuickChip] = useState("all");
   const [draggedId, setDraggedId] = useState(null);
   const [dragOverCol, setDragOverCol] = useState(null);
 
+  const activeProspects = useMemo(
+    () => prospects.filter((p) => !p.archived),
+    [prospects]
+  );
+
+  const archivedProspects = useMemo(
+    () => prospects.filter((p) => Boolean(p.archived)),
+    [prospects]
+  );
+
+  const prospectsWithMeta = useMemo(
+    () =>
+      activeProspects.map((p) => ({
+        ...p,
+        _expiry: getNearestExpirationMeta(p),
+        _amountArs: getProspectAmountArs(p),
+      })),
+    [activeProspects]
+  );
+
+  const filteredHistory = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    return archivedProspects
+      .filter((p) => {
+        if (!q) return true;
+        return (
+          (p.name || "").toLowerCase().includes(q) ||
+          (p.company || "").toLowerCase().includes(q) ||
+          (p.email || "").toLowerCase().includes(q) ||
+          (p.dniCuil || "").toLowerCase().includes(q)
+        );
+      })
+      .map((p) => ({
+        ...p,
+        _amountArs: getProspectAmountArs(p),
+      }));
+  }, [archivedProspects, historySearch]);
+
+  const chipCounts = useMemo(() => {
+    let soon = 0;
+    let expired = 0;
+    let activeClients = 0;
+    for (const p of prospectsWithMeta) {
+      if (p.stage === "Cliente activo") activeClients += 1;
+      if (p._expiry.status === "soon") soon += 1;
+      if (p._expiry.status === "expired") expired += 1;
+    }
+    return {
+      all: prospectsWithMeta.length,
+      soon,
+      expired,
+      activeClients,
+    };
+  }, [prospectsWithMeta]);
+
   const filteredProspects = useMemo(() => {
-    return prospects.filter((p) => {
+    return prospectsWithMeta.filter((p) => {
       const q = search.trim().toLowerCase();
       const matchesSearch =
         !q ||
         (p.name || "").toLowerCase().includes(q) ||
         (p.company || "").toLowerCase().includes(q) ||
-        (p.email || "").toLowerCase().includes(q);
+        (p.email || "").toLowerCase().includes(q) ||
+        (p.dniCuil || "").toLowerCase().includes(q);
       const matchesStage = stageFilter === "Todas" || p.stage === stageFilter;
       const matchesPriority =
         priorityFilter === "Todas" || p.priority === priorityFilter;
-      return matchesSearch && matchesStage && matchesPriority;
+
+      let matchesChip = true;
+      if (quickChip === "soon") matchesChip = p._expiry.status === "soon";
+      if (quickChip === "expired") matchesChip = p._expiry.status === "expired";
+      if (quickChip === "active") matchesChip = p.stage === "Cliente activo";
+
+      return matchesSearch && matchesStage && matchesPriority && matchesChip;
     });
-  }, [prospects, search, stageFilter, priorityFilter]);
+  }, [prospectsWithMeta, search, stageFilter, priorityFilter, quickChip]);
 
   const unreadAlerts = alerts.filter((a) => !a.read).length;
   const initials = (currentUser?.name || "LN")
@@ -125,13 +271,38 @@ export function CrmShell({
     .toUpperCase();
 
   const navItems = [
-    { id: "dashboard", label: "Panel Principal", badge: null },
-    { id: "prospects", label: "Prospectos & Planes", badge: prospects.length },
-    { id: "agenda", label: "Agenda Diaria", badge: appointments.length },
-    { id: "alerts", label: "Mensajería / Alertas", badge: unreadAlerts },
-    { id: "products", label: "Productos", badge: productsCount },
-    { id: "trajectory", label: "Trayectoria", badge: null },
-    { id: "history", label: "Historial", badge: 0 },
+    { id: "dashboard", label: "Panel Principal", icon: "dashboard", badge: null },
+    {
+      id: "prospects",
+      label: "Prospectos & Planes",
+      icon: "users",
+      badge: activeProspects.length,
+    },
+    {
+      id: "agenda",
+      label: "Agenda Diaria",
+      icon: "calendar",
+      badge: appointments.length,
+    },
+    {
+      id: "alerts",
+      label: "Mensajería / Alertas",
+      icon: "bell",
+      badge: unreadAlerts,
+    },
+    {
+      id: "products",
+      label: "Productos",
+      icon: "layers",
+      badge: productsCount,
+    },
+    { id: "trajectory", label: "Trayectoria", icon: "trending", badge: null },
+    {
+      id: "history",
+      label: "Historial",
+      icon: "archive",
+      badge: archivedProspects.length,
+    },
   ];
 
   const handleDragStart = (e, prospectId) => {
@@ -152,42 +323,60 @@ export function CrmShell({
     setDragOverCol(null);
     setDraggedId(null);
     if (!id || !onUpdateStage) return;
-    const prospect = prospects.find((p) => p.id === id);
+    const prospect = activeProspects.find((p) => p.id === id);
     if (!prospect || col.stages.includes(prospect.stage)) return;
     onUpdateStage(id, col.stages[0]);
   };
 
-  const activeClientsCount = prospects.filter((p) => p.stage === "Cliente activo").length;
-  const totalUsd = prospects.reduce((acc, p) => acc + (p.amountUsd || 0), 0);
-  const policiesCount = prospects.reduce((acc, p) => acc + (p.policiesCount || 0), 0);
+  const activeClients = prospectsWithMeta.filter(
+    (p) => p.stage === "Cliente activo"
+  );
+  const activeClientsCount = activeClients.length;
+  const activePremiumArs = activeClients.reduce(
+    (acc, p) => acc + p._amountArs,
+    0
+  );
+  const policiesCount = activeProspects.reduce(
+    (acc, p) => acc + (p.policiesCount || p.policies?.length || 0),
+    0
+  );
+
+  const quickChips = [
+    { id: "all", label: "Todos", count: chipCounts.all },
+    { id: "soon", label: "Vencen ≤ 30d", count: chipCounts.soon },
+    { id: "expired", label: "Vencidas", count: chipCounts.expired },
+    { id: "active", label: "Clientes activos", count: chipCounts.activeClients },
+  ];
 
   return (
-    <div className="flex min-h-screen bg-[#f4f7fb] text-[#0f2942]">
-      <aside className="flex w-64 shrink-0 flex-col justify-between bg-[#0f1c2e] text-slate-200">
+    <div className="bg-bg-surface text-brand-ink flex min-h-screen">
+      <aside className="bg-navy-header flex w-64 shrink-0 flex-col justify-between text-slate-200 shadow-xl">
         <div>
-          <div className="flex items-center gap-3 px-5 py-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0077b6] font-bold text-white">
+          <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
+            <div className="from-accent to-primary flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-white shadow-sm">
               LN
             </div>
             <div>
-              <p className="text-base font-bold leading-tight text-white">LN CRM</p>
-              <p className="text-[10px] font-semibold tracking-wider text-sky-400 uppercase">
-                Finanzas & Seguros
+              <p className="text-base leading-tight font-bold tracking-tight text-white">
+                LN CRM
+              </p>
+              <p className="text-accent-sky text-[11px] font-semibold tracking-wider uppercase">
+                Code Fox Lab
               </p>
             </div>
           </div>
 
-          <div className="mx-3 mb-5 rounded-xl border border-white/10 bg-white/5 p-3">
+          <div className="mx-3 mt-4 mb-5 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0077b6] text-xs font-bold text-white">
+              <div className="bg-navy-pill text-accent-sky flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold">
                 {initials}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-white">
+                <p className="truncate text-sm font-semibold text-white">
                   {currentUser?.name || "Asesora"}
                 </p>
-                <p className="truncate text-[11px] text-sky-300">
-                  Admin • Cartera Aislada
+                <p className="truncate text-[11px] text-slate-400">
+                  Cartera aislada
                 </p>
               </div>
             </div>
@@ -201,15 +390,29 @@ export function CrmShell({
                   key={item.id}
                   type="button"
                   onClick={() => setView(item.id)}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition ${
                     active
-                      ? "bg-[#0082c8] text-white shadow-sm"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white"
+                      ? "bg-accent text-white shadow-[0_4px_14px_rgba(0,130,200,0.35)]"
+                      : "text-slate-300 hover:bg-white/[0.07] hover:text-white"
                   }`}
                 >
-                  <span className="truncate">{item.label}</span>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <CrmIcon
+                      name={item.icon}
+                      className={`h-4 w-4 shrink-0 ${
+                        active ? "text-white" : "text-slate-400"
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
                   {item.badge !== null && (
-                    <span className="ml-2 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span
+                      className={`crm-tabular ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-white/10 text-slate-200"
+                      }`}
+                    >
                       {item.badge}
                     </span>
                   )}
@@ -219,32 +422,26 @@ export function CrmShell({
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-white/10 p-3">
-          <button
-            type="button"
-            onClick={onResetDemo}
-            className="w-full cursor-pointer rounded-xl bg-[#1e3a8a] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#1d4ed8]"
-          >
-            Restablecer demo
-          </button>
+        <div className="border-t border-white/10 p-3">
           <button
             type="button"
             onClick={onLogout}
-            className="w-full cursor-pointer rounded-xl border border-white/15 px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
           >
+            <CrmIcon name="logout" className="h-4 w-4" />
             Cerrar sesión
           </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-3.5">
+        <header className="crm-surface sticky top-0 z-20 flex items-center justify-between gap-4 border-b px-6 py-3.5 backdrop-blur-xs">
           <div>
-            <h2 className="text-base font-bold text-[#0f1c2e]">
+            <h2 className="text-navy-ink">
               {VIEW_TITLES[view] || "LN CRM Finanzas"}
             </h2>
-            <p className="text-xs font-medium text-[#0082c8]">
-              Doble verificación activa • Cartera privada
+            <p className="text-text-muted text-xs">
+              Doble verificación activa • Cartera en ARS
             </p>
           </div>
 
@@ -252,11 +449,12 @@ export function CrmShell({
             <button
               type="button"
               onClick={() => setView("alerts")}
-              className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              aria-label="Alertas"
+              className="border-border bg-bg-card text-text-muted hover:bg-bg-main hover:text-navy-ink relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition"
             >
-              🔔
+              <CrmIcon name="bell" className="h-4 w-4" />
               {unreadAlerts > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
+                <span className="crm-tabular bg-priority-urgent absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-white shadow-xs">
                   {unreadAlerts}
                 </span>
               )}
@@ -264,9 +462,10 @@ export function CrmShell({
             <button
               type="button"
               onClick={() => onOpenNewProspect?.()}
-              className="cursor-pointer rounded-xl bg-[#0082c8] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#006da8]"
+              className="crm-btn-accent"
             >
-              + Agregar Prospecto
+              <CrmIcon name="plus" className="h-4 w-4" />
+              Agregar Prospecto
             </button>
           </div>
         </header>
@@ -275,22 +474,32 @@ export function CrmShell({
           {view === "dashboard" && (
             <section className="mx-auto max-w-7xl space-y-6">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl bg-[#0f1c2e] p-5 text-white">
-                  <p className="text-xs uppercase text-sky-200">Clientes Activos</p>
-                  <h3 className="mt-1.5 text-3xl font-bold">{activeClientsCount}</h3>
+                <div className="from-navy-header to-navy-pill rounded-2xl bg-gradient-to-br p-5 text-white shadow-sm">
+                  <p className="text-[11px] font-semibold tracking-wider text-sky-200 uppercase">
+                    Clientes Activos
+                  </p>
+                  <h3 className="crm-tabular mt-1.5 text-3xl font-bold text-white">
+                    {activeClientsCount}
+                  </h3>
                 </div>
-                <div className="rounded-2xl bg-[#0082c8] p-5 text-white">
-                  <p className="text-xs uppercase text-sky-100">Total Prospectos</p>
-                  <h3 className="mt-1.5 text-3xl font-bold">{prospects.length}</h3>
+                <div className="from-accent to-primary rounded-2xl bg-gradient-to-br p-5 text-white shadow-sm">
+                  <p className="text-[11px] font-semibold tracking-wider text-sky-100 uppercase">
+                    Prima Activa (ARS)
+                  </p>
+                  <h3 className="crm-tabular mt-1.5 text-3xl font-bold text-white">
+                    {formatArs(activePremiumArs)}
+                  </h3>
                 </div>
-                <div className="rounded-2xl border-2 border-sky-400 bg-white p-5">
-                  <p className="text-xs font-semibold uppercase text-sky-700">Pólizas Cargadas</p>
-                  <h3 className="mt-1.5 text-3xl font-bold">{policiesCount}</h3>
+                <div className="crm-surface rounded-2xl border p-5">
+                  <p className="crm-label-micro text-accent">Pólizas Cargadas</p>
+                  <h3 className="crm-tabular text-navy-ink mt-1.5 text-3xl font-bold">
+                    {policiesCount}
+                  </h3>
                 </div>
-                <div className="rounded-2xl border border-sky-200 bg-sky-50 p-5">
-                  <p className="text-xs font-semibold uppercase text-[#0f1c2e]">Potencial USD</p>
-                  <h3 className="mt-1.5 text-3xl font-bold">
-                    ${totalUsd.toLocaleString("en-US")}
+                <div className="crm-surface crm-case-card case-high rounded-2xl border p-5">
+                  <p className="crm-label-micro">Vencen ≤ 30 días</p>
+                  <h3 className="crm-tabular mt-1.5 text-3xl font-bold">
+                    {chipCounts.soon}
                   </h3>
                 </div>
               </div>
@@ -301,7 +510,7 @@ export function CrmShell({
             (renderAgenda ? (
               renderAgenda()
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm">
+              <div className="crm-surface rounded-2xl border p-6 text-sm">
                 Agenda sin renderizador conectado.
               </div>
             ))}
@@ -310,28 +519,167 @@ export function CrmShell({
             (renderProducts ? (
               renderProducts()
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm">
+              <div className="crm-surface rounded-2xl border p-6 text-sm">
                 Productos sin renderizador conectado.
               </div>
             ))}
+
+          {view === "alerts" && (
+            <section className="mx-auto max-w-5xl space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-navy-ink">Mensajería / Alertas</h1>
+                  <p className="text-text-muted text-xs">
+                    Avisos de vencimientos, reagendamientos y seguimiento.
+                  </p>
+                </div>
+                {onMarkAllAlertsRead && unreadAlerts > 0 && (
+                  <button
+                    type="button"
+                    onClick={onMarkAllAlertsRead}
+                    className="border-border bg-bg-card text-navy-ink hover:bg-bg-main cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-semibold"
+                  >
+                    Marcar todas como leídas
+                  </button>
+                )}
+              </div>
+              {alerts.length === 0 ? (
+                <div className="crm-surface rounded-2xl border p-8 text-center text-sm text-text-muted">
+                  No hay alertas pendientes.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {alerts.map((alert) => {
+                    const toneClass =
+                      alert.severity === "urgent"
+                        ? "case-urgent"
+                        : alert.severity === "high"
+                          ? "case-high"
+                          : "case-normal";
+                    return (
+                      <div
+                        key={alert.id}
+                        className={`crm-case-card ${toneClass} rounded-2xl p-4 ${
+                          alert.read ? "opacity-75" : ""
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-bold">
+                            {alert.title || "Aviso de cartera"}
+                          </p>
+                          <span className="crm-tabular text-[11px] font-semibold opacity-80">
+                            {alert.date || ""}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs opacity-90">
+                          {alert.message || alert.description || ""}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {view === "trajectory" && (
+            <section className="mx-auto max-w-5xl space-y-4">
+              <div className="crm-surface rounded-2xl border p-6">
+                <h1 className="text-navy-ink">Trayectoria</h1>
+                <p className="text-text-muted mt-1 text-xs">
+                  Resumen de cartera activa ({activeClientsCount} clientes activos •{" "}
+                  {formatArs(activePremiumArs)}).
+                </p>
+              </div>
+            </section>
+          )}
+
+          {view === "history" && (
+            <section className="mx-auto max-w-6xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-navy-ink">Historial</h1>
+                  <p className="text-text-muted text-xs">
+                    Prospectos archivados con opción de restauración.
+                  </p>
+                </div>
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Buscar en historial..."
+                  className="crm-input w-72"
+                />
+              </div>
+              <div className="crm-surface overflow-x-auto rounded-2xl border">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead>
+                    <tr className="border-border bg-slate-50/90 text-text-muted border-b text-[11px] font-bold tracking-wider uppercase">
+                      <th className="px-5 py-3">Prospecto</th>
+                      <th className="px-4 py-3">DNI / CUIL</th>
+                      <th className="px-4 py-3">Total ARS</th>
+                      <th className="px-4 py-3 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-border/60 divide-y">
+                    {filteredHistory.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="text-text-muted px-5 py-8 text-center text-xs"
+                        >
+                          No hay registros archivados.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredHistory.map((p) => (
+                        <tr key={p.id}>
+                          <td className="px-5 py-3 font-semibold text-navy-ink">
+                            {p.name}
+                          </td>
+                          <td className="crm-tabular px-4 py-3 text-xs">
+                            {p.dniCuil || "—"}
+                          </td>
+                          <td className="crm-tabular px-4 py-3 text-xs font-bold">
+                            {formatArs(p._amountArs)}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {onRestoreProspect && (
+                              <button
+                                type="button"
+                                onClick={() => onRestoreProspect(p.id)}
+                                className="border-border text-accent hover:bg-sky-50 cursor-pointer rounded-lg border px-3 py-1 text-xs font-semibold"
+                              >
+                                Restaurar
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
           {view === "prospects" && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-2xl font-bold text-[#0f1c2e]">
-                    Prospectos & Planes
-                  </h1>
-                  <p className="text-sm font-medium text-[#0082c8]">
+                  <h1 className="text-navy-ink">Prospectos & Planes</h1>
+                  <p className="text-text-muted text-xs">
                     Cartera aislada del asesor con planes por etapa y coberturas.
                   </p>
                 </div>
-                <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+                <div className="crm-surface inline-flex rounded-xl border p-1">
                   <button
                     type="button"
                     onClick={() => setSubView("kanban")}
-                    className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold ${
-                      subView === "kanban" ? "bg-[#0082c8] text-white" : "text-slate-700"
+                    className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                      subView === "kanban"
+                        ? "bg-navy-header text-white shadow-2xs"
+                        : "text-text-main hover:bg-bg-main"
                     }`}
                   >
                     Kanban
@@ -339,8 +687,10 @@ export function CrmShell({
                   <button
                     type="button"
                     onClick={() => setSubView("table")}
-                    className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold ${
-                      subView === "table" ? "bg-[#0082c8] text-white" : "text-slate-700"
+                    className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                      subView === "table"
+                        ? "bg-navy-header text-white shadow-2xs"
+                        : "text-text-main hover:bg-bg-main"
                     }`}
                   >
                     Tabla
@@ -348,18 +698,47 @@ export function CrmShell({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:grid-cols-12">
+              <div className="flex flex-wrap items-center gap-2">
+                {quickChips.map((chip) => {
+                  const isSelected = quickChip === chip.id;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setQuickChip(chip.id)}
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                        isSelected
+                          ? "border-navy-header bg-navy-header text-white shadow-2xs"
+                          : "border-border bg-bg-card text-text-main hover:bg-bg-main"
+                      }`}
+                    >
+                      <span>{chip.label}</span>
+                      <span
+                        className={`crm-tabular rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          isSelected
+                            ? "bg-white/20 text-white"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {chip.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="crm-surface grid grid-cols-1 gap-3 rounded-2xl border p-3.5 sm:grid-cols-12">
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por nombre, empresa o correo..."
-                  className="rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-2.5 text-sm sm:col-span-6"
+                  placeholder="Buscar por nombre, DNI, empresa o correo..."
+                  className="crm-input bg-bg-main sm:col-span-6"
                 />
                 <select
                   value={stageFilter}
                   onChange={(e) => setStageFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#f8fafc] px-3 py-2.5 text-sm sm:col-span-3"
+                  className="crm-input bg-bg-main sm:col-span-3"
                 >
                   <option value="Todas">Todas las etapas</option>
                   {ALL_STAGES.map((s) => (
@@ -371,7 +750,7 @@ export function CrmShell({
                 <select
                   value={priorityFilter}
                   onChange={(e) => setPriorityFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#f8fafc] px-3 py-2.5 text-sm sm:col-span-3"
+                  className="crm-input bg-bg-main sm:col-span-3"
                 >
                   <option value="Todas">Todas las prioridades</option>
                   <option value="Urgente">Prioridad Urgente</option>
@@ -393,26 +772,28 @@ export function CrmShell({
                         key={col.id}
                         onDragOver={(e) => handleDragOver(e, col.id)}
                         onDragLeave={() =>
-                          setDragOverCol((prev) => (prev === col.id ? null : prev))
+                          setDragOverCol((prev) =>
+                            prev === col.id ? null : prev
+                          )
                         }
                         onDrop={(e) => handleDrop(e, col)}
-                        className={`flex min-h-[520px] flex-col rounded-2xl border bg-white/80 ${
+                        className={`bg-bg-card/85 flex min-h-[520px] flex-col rounded-2xl border transition ${
                           isOver
-                            ? "border-2 border-dashed border-[#0082c8] bg-sky-50/70"
-                            : "border-slate-200"
+                            ? "border-accent border-2 border-dashed bg-sky-50/70"
+                            : "border-border"
                         }`}
                       >
                         <div
-                          className={`flex items-center justify-between rounded-t-2xl border-b border-slate-100 px-3.5 py-3 ${col.headerClass}`}
+                          className={`crm-kanban-head border-border/60 flex items-center justify-between rounded-t-2xl border-b px-3.5 py-3 ${col.headerClass}`}
                         >
-                          <h3 className="text-[11px] font-bold uppercase">{col.title}</h3>
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold">
+                          <h3 className="crm-label-micro">{col.title}</h3>
+                          <span className="crm-tabular bg-bg-card text-navy-ink rounded-full px-2 py-0.5 text-[11px] font-bold shadow-2xs">
                             {colItems.length}
                           </span>
                         </div>
                         <div className="flex-1 space-y-3 p-2.5">
                           {colItems.length === 0 ? (
-                            <p className="pt-8 text-center text-xs text-slate-400">
+                            <p className="text-text-muted pt-8 text-center text-xs">
                               Sin casos en esta columna
                             </p>
                           ) : (
@@ -426,38 +807,47 @@ export function CrmShell({
                                   setDragOverCol(null);
                                 }}
                                 onClick={() => onSelectProspect?.(p)}
-                                className={`cursor-grab rounded-xl border bg-white p-3.5 shadow-2xs hover:border-[#0082c8] ${
-                                  draggedId === p.id ? "opacity-50" : "border-slate-200"
+                                className={`crm-surface hover:border-accent/60 cursor-grab rounded-xl border p-3.5 transition hover:-translate-y-0.5 hover:shadow-md ${
+                                  draggedId === p.id ? "opacity-50" : ""
                                 }`}
                               >
-                                <div className="mb-2 flex items-center justify-between">
+                                <div className="mb-2 flex items-center justify-between gap-2">
                                   <span
-                                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                                      PRIORITY_STYLES[p.priority] || PRIORITY_STYLES.Media
+                                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                      PRIORITY_STYLES[p.priority] ||
+                                      PRIORITY_STYLES.Media
                                     }`}
                                   >
                                     {p.priority}
                                   </span>
                                   <button
                                     type="button"
+                                    aria-label={`Eliminar ${p.name}`}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       onDeleteProspect?.(p.id);
                                     }}
-                                    className="cursor-pointer text-slate-400 hover:text-red-600"
+                                    className="text-text-muted cursor-pointer rounded-lg p-1 transition hover:bg-red-50 hover:text-red-600"
                                   >
-                                    🗑
+                                    <CrmIcon
+                                      name="trash"
+                                      className="h-3.5 w-3.5"
+                                    />
                                   </button>
                                 </div>
-                                <h4 className="text-sm font-bold text-[#0f1c2e]">{p.name}</h4>
-                                <p className="text-[11px] font-medium text-[#0082c8]">
-                                  {p.company}
+                                <h4 className="text-navy-ink text-sm font-bold">
+                                  {p.name}
+                                </h4>
+                                <p className="text-text-muted text-xs font-medium">
+                                  {p.company || "Sin empresa"}
                                 </p>
                                 <select
                                   value={p.stage}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => onUpdateStage?.(p.id, e.target.value)}
-                                  className="mt-2.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px]"
+                                  onChange={(e) =>
+                                    onUpdateStage?.(p.id, e.target.value)
+                                  }
+                                  className="crm-input bg-bg-main mt-2.5 w-full px-2.5 py-1.5 text-xs"
                                 >
                                   {ALL_STAGES.map((s) => (
                                     <option key={s} value={s}>
@@ -465,10 +855,13 @@ export function CrmShell({
                                     </option>
                                   ))}
                                 </select>
-                                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs font-bold">
-                                  <span>${(p.amountUsd || 0).toLocaleString("en-US")}</span>
-                                  <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] text-[#0082c8]">
-                                    {p.policiesCount || 0} pól.
+                                <div className="border-border/60 mt-3 flex items-center justify-between border-t pt-2.5 text-xs font-bold">
+                                  <span className="crm-tabular text-navy-ink">
+                                    {formatArs(p._amountArs)}
+                                  </span>
+                                  <span className="crm-tabular text-accent rounded-md bg-sky-50 px-2 py-0.5 text-[11px]">
+                                    {p.policiesCount || p.policies?.length || 0}{" "}
+                                    pól.
                                   </span>
                                 </div>
                               </div>
@@ -480,71 +873,101 @@ export function CrmShell({
                   })}
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-                  <table className="w-full text-left text-sm">
+                <div className="crm-surface overflow-x-auto rounded-2xl border">
+                  <table className="w-full min-w-[980px] text-left text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-sky-50 text-[11px] font-bold uppercase">
+                      <tr className="border-border bg-slate-50/90 text-text-muted border-b text-[11px] font-bold tracking-wider uppercase">
                         <th className="px-5 py-3.5">Prospecto</th>
+                        <th className="px-4 py-3.5">DNI / CUIL</th>
                         <th className="px-4 py-3.5">Etapa</th>
                         <th className="px-4 py-3.5">Prioridad</th>
-                        <th className="px-4 py-3.5">Monto USD</th>
+                        <th className="px-4 py-3.5">Cobertura y prima</th>
+                        <th className="px-4 py-3.5">Vencimiento</th>
+                        <th className="px-4 py-3.5 text-right">Total ARS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {filteredProspects.map((p) => (
-                        <tr
-                          key={p.id}
-                          onClick={() => onSelectProspect?.(p)}
-                          className="cursor-pointer hover:bg-sky-50/40"
-                        >
-                          <td className="px-5 py-3 font-semibold">{p.name}</td>
-                          <td className="px-4 py-3">{p.stage}</td>
-                          <td className="px-4 py-3">{p.priority}</td>
-                          <td className="px-4 py-3 font-bold">
-                            ${(p.amountUsd || 0).toLocaleString("en-US")}
-                          </td>
-                        </tr>
-                      ))}
+                    <tbody className="divide-border/60 divide-y">
+                      {filteredProspects.map((p) => {
+                        const policies = Array.isArray(p.policies)
+                          ? p.policies
+                          : [];
+                        const firstPolicy = policies[0];
+                        const coverageLabel =
+                          firstPolicy?.plan ||
+                          firstPolicy?.carrier ||
+                          p.planTitle ||
+                          "Sin cobertura";
+
+                        return (
+                          <tr
+                            key={p.id}
+                            onClick={() => onSelectProspect?.(p)}
+                            className="cursor-pointer transition hover:bg-sky-50/50"
+                          >
+                            <td className="px-5 py-3">
+                              <div className="flex items-center gap-3">
+                                <div className="from-navy-header to-navy-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white">
+                                  {getInitials(p.name)}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-navy-ink truncate font-semibold">
+                                    {p.name}
+                                  </p>
+                                  <p className="text-text-muted truncate text-xs">
+                                    {p.company || p.email || "Sin detalle"}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="crm-tabular text-text-main px-4 py-3 text-xs font-medium">
+                              {p.dniCuil || "—"}
+                            </td>
+                            <td className="px-4 py-3 text-xs font-medium">
+                              {p.stage}
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  PRIORITY_STYLES[p.priority] ||
+                                  PRIORITY_STYLES.Media
+                                }`}
+                              >
+                                {p.priority}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              <p className="text-navy-ink font-semibold">
+                                {coverageLabel}
+                              </p>
+                              <p className="crm-tabular text-text-muted text-[11px]">
+                                {policies.length > 0
+                                  ? `Prima: ${formatArs(p._amountArs)}${
+                                      policies.length > 1
+                                        ? ` • +${policies.length - 1} pól.`
+                                        : ""
+                                    }`
+                                  : "Sin pólizas cargadas"}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`crm-expiry-badge ${p._expiry.caseClass} inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold`}
+                              >
+                                {p._expiry.label}
+                              </span>
+                            </td>
+                            <td className="crm-tabular text-navy-ink px-4 py-3 text-right text-xs font-bold">
+                              {formatArs(p._amountArs)}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               )}
             </>
           )}
-
-          {view === "alerts" && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-bold">Mensajería / Alertas</h1>
-                <button
-                  type="button"
-                  onClick={onMarkAllAlertsRead}
-                  className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold"
-                >
-                  Marcar todo como leído
-                </button>
-              </div>
-              {alerts.map((a) => (
-                <div
-                  key={a.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 text-sm"
-                >
-                  <p className="font-bold">{a.title}</p>
-                  <p className="text-xs text-slate-600">{a.detail}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {view !== "dashboard" &&
-            view !== "prospects" &&
-            view !== "agenda" &&
-            view !== "alerts" &&
-            view !== "products" && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
-                Vista <strong>{view}</strong> lista para conectar.
-              </div>
-            )}
         </main>
       </div>
     </div>

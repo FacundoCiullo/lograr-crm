@@ -1,239 +1,475 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CrmIcon } from "./CrmIcon";
 
-const CATEGORIES = [
-  "Seguros de vida / ahorro",
-  "Inversión / Custodia",
-  "Salud / Protección",
-];
+function getProductPremiumArs(item) {
+  const raw = item?.premiumArs ?? item?.premiumUsd ?? 0;
+  return Number(raw) || 0;
+}
 
-const DEFAULT_PRODUCTS = [
-  // Seguros de Vida / Ahorro
-  { id: "pr-1", category: "Seguros de vida / ahorro", name: "Zurich Option", detail: "Vida y ahorro flexible", active: true },
-  { id: "pr-2", category: "Seguros de vida / ahorro", name: "Zurich Invest", detail: "Capitalización con inversión", active: true },
-  { id: "pr-3", category: "Seguros de vida / ahorro", name: "Zurich Advanced", detail: "Protección integral", active: true },
-  { id: "pr-4", category: "Seguros de vida / ahorro", name: "Zurich Easy life", detail: "Vida simple", active: true },
-  { id: "pr-5", category: "Seguros de vida / ahorro", name: "Zurich University", detail: "Proyecto educativo", active: true },
-  { id: "pr-6", category: "Seguros de vida / ahorro", name: "Zurich Impact", detail: "Impacto sostenible", active: true },
-  // Inversión / Custodia
-  { id: "pr-7", category: "Inversión / Custodia", name: "Pershing", detail: "Custodia internacional", active: true },
-  { id: "pr-8", category: "Inversión / Custodia", name: "ITA Evo", detail: "Cartera evolutiva", active: true },
-  { id: "pr-9", category: "Inversión / Custodia", name: "ITA Platinum", detail: "Banca privada", active: true },
-  { id: "pr-10", category: "Inversión / Custodia", name: "ITA Access", detail: "Acceso global", active: true },
-  { id: "pr-11", category: "Inversión / Custodia", name: "Balanz", detail: "Mercado local y exterior", active: true },
-  { id: "pr-12", category: "Inversión / Custodia", name: "Inviu", detail: "Inversión digital", active: true },
-  // Salud / Protección
-  { id: "pr-13", category: "Salud / Protección", name: "BMI", detail: "Salud internacional", active: true },
-  { id: "pr-14", category: "Salud / Protección", name: "American Fidelity", detail: "Protección complementaria", active: true },
-];
+function formatArs(value) {
+  const num = Number(value) || 0;
+  if (num <= 0) return "Sin definir";
+  return `$ ${num.toLocaleString("es-AR", {
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
-export function ProductsView({ products: externalProducts, onChangeProducts }) {
-  const [internalProducts, setInternalProducts] = useState(DEFAULT_PRODUCTS);
-  const products = externalProducts ?? internalProducts;
+export function ProductsView({
+  products = [],
+  categories = [],
+  onChangeProducts,
+}) {
+  const safeProducts = Array.isArray(products) ? products : [];
 
-  const setProducts = (updater) => {
-    if (onChangeProducts) {
-      onChangeProducts(typeof updater === "function" ? updater(products) : updater);
-    } else {
-      setInternalProducts(updater);
-    }
-  };
+  const availableCategories = useMemo(() => {
+    const fromProps = Array.isArray(categories) ? categories : [];
+    const fromProducts = safeProducts.map((p) => p?.category).filter(Boolean);
+    return Array.from(new Set([...fromProps, ...fromProducts]));
+  }, [categories, safeProducts]);
 
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [category, setCategory] = useState("");
   const [name, setName] = useState("");
   const [detail, setDetail] = useState("");
-  const [editingId, setEditingId] = useState(null);
+  const [premiumArs, setPremiumArs] = useState("");
+  const [active, setActive] = useState(true);
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const backdropMouseDownRef = useRef(false);
+
+  const activeCategory = category || availableCategories[0] || "";
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeModal();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [modalOpen]);
 
   const grouped = useMemo(() => {
-    return CATEGORIES.map((cat) => ({
-      category: cat,
-      title:
-        cat === "Seguros de vida / ahorro"
-          ? "Seguros de Vida / Ahorro"
-          : cat,
-      items: products.filter(
-        (p) => p.category.toLowerCase() === cat.toLowerCase()
-      ),
-    }));
-  }, [products]);
+    const map = new Map();
+    for (const cat of availableCategories) {
+      map.set(cat, []);
+    }
+    for (const item of safeProducts) {
+      const cat = String(item?.category || "").trim();
+      if (!cat) continue;
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat).push(item);
+    }
+    return Array.from(map.entries())
+      .map(([cat, items]) => ({ category: cat, items }))
+      .filter((col) => col.items.length > 0)
+      .sort(
+        (a, b) =>
+          b.items.length - a.items.length ||
+          a.category.localeCompare(b.category, "es")
+      );
+  }, [availableCategories, safeProducts]);
 
-  const handleClear = () => {
+  const visibleColumns = Math.min(Math.max(grouped.length, 1), 5);
+
+  const openCreateModal = () => {
+    setEditingId(null);
+    setCategory(availableCategories[0] || "");
+    setName("");
+    setDetail("");
+    setPremiumArs("");
+    setActive(true);
+    setError("");
+    setModalOpen(true);
+  };
+
+  const openEditModal = (item) => {
+    const currentPremium = getProductPremiumArs(item);
+    setEditingId(item.id);
+    setCategory(item.category || "");
+    setName(item.name || "");
+    setDetail(item.detail || "");
+    setPremiumArs(currentPremium > 0 ? String(currentPremium) : "");
+    setActive(item.active !== false);
+    setError("");
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
     setEditingId(null);
     setName("");
     setDetail("");
-    setCategory(CATEGORIES[0]);
+    setPremiumArs("");
+    setCategory("");
+    setActive(true);
+    setError("");
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-
-    if (editingId) {
-      setProducts((prev) =>
-        prev.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                category,
-                name: name.trim(),
-                detail: detail.trim() || "Cobertura base",
-              }
-            : item
-        )
-      );
-    } else {
-      setProducts((prev) => [
-        ...prev,
-        {
-          id: `pr-${Date.now()}`,
-          category,
-          name: name.trim(),
-          detail: detail.trim() || "Cobertura base",
-          active: true,
-        },
-      ]);
+  const commitProducts = async (nextProducts) => {
+    if (!onChangeProducts) {
+      setError("No hay conexión activa con Firebase.");
+      return;
     }
-    handleClear();
+    setSaving(true);
+    setError("");
+    try {
+      await onChangeProducts(nextProducts);
+    } catch (err) {
+      setError(err?.message || "Error al sincronizar con Firebase.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleEdit = (item) => {
-    setEditingId(item.id);
-    setCategory(item.category);
-    setName(item.name);
-    setDetail(item.detail);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const cleanCategory = activeCategory.trim();
+    const cleanName = name.trim();
+    if (!cleanCategory || !cleanName) return;
+
+    const numericPremium =
+      Number(
+        String(premiumArs).replace(/[^\d.,]/g, "").replace(",", ".")
+      ) || 0;
+    const clampedPremium = Math.max(0, numericPremium);
+
+    const nextProducts = editingId
+      ? safeProducts.map((item) => {
+          if (item.id !== editingId) return item;
+          const { premiumUsd: _legacyUsd, ...rest } = item;
+          return {
+            ...rest,
+            category: cleanCategory,
+            name: cleanName,
+            detail: detail.trim(),
+            currency: "ARS",
+            premiumArs: clampedPremium,
+            active,
+          };
+        })
+      : [
+          ...safeProducts,
+          {
+            id: `pr-${Date.now()}`,
+            category: cleanCategory,
+            name: cleanName,
+            detail: detail.trim(),
+            currency: "ARS",
+            premiumArs: clampedPremium,
+            active,
+          },
+        ];
+
+    await commitProducts(nextProducts);
+    closeModal();
   };
 
-  const handleToggleActive = (id) => {
-    setProducts((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, active: !item.active } : item
-      )
+  const handleToggleActive = async (id) => {
+    const nextProducts = safeProducts.map((item) =>
+      item.id === id ? { ...item, active: !item.active } : item
     );
+    await commitProducts(nextProducts);
   };
 
-  const handleDelete = (id) => {
-    setProducts((prev) => prev.filter((item) => item.id !== id));
-    if (editingId === id) handleClear();
+  const handleDelete = async (id) => {
+    const nextProducts = safeProducts.filter((item) => item.id !== id);
+    await commitProducts(nextProducts);
+    if (editingId === id) closeModal();
   };
 
   return (
     <section className="mx-auto max-w-[1520px] space-y-5">
-      {/* Barra de alta / edición */}
-      <form
-        onSubmit={handleSubmit}
-        className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs lg:grid-cols-12"
-      >
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0f1c2e] lg:col-span-3"
-        >
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Nombre del producto o aseguradora"
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e] lg:col-span-3"
-        />
-
-        <input
-          value={detail}
-          onChange={(e) => setDetail(e.target.value)}
-          placeholder="Detalle / cobertura base"
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e] lg:col-span-4"
-        />
-
-        <div className="flex items-center gap-2 lg:col-span-2">
-          <button
-            type="submit"
-            className="flex-1 cursor-pointer rounded-xl bg-[#0082c8] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#006da8]"
-          >
-            {editingId ? "Actualizar" : "Guardar"}
-          </button>
-          <button
-            type="button"
-            onClick={handleClear}
-            className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Limpiar
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="crm-label-micro">Catálogo comercial</p>
+          <p className="crm-tabular text-text-muted text-xs">
+            {safeProducts.length} convenio(s) en Firebase • Valores en ARS
+          </p>
         </div>
-      </form>
 
-      {/* Columnas por categoría */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {grouped.map((col) => (
-          <div
-            key={col.category}
-            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
-          >
-            <div className="flex items-center justify-between px-1">
-              <h3 className="text-sm font-bold text-[#0f1c2e]">{col.title}</h3>
-              <span className="text-xs font-bold text-[#0082c8]">
-                {col.items.length}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {col.items.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-bold text-[#0f1c2e]">
-                        {item.name}
-                      </p>
-                      <p className="text-xs font-medium text-[#0082c8]">
-                        {item.detail}
-                      </p>
-                    </div>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        item.active
-                          ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : "border border-slate-200 bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      {item.active ? "Activo" : "Cancelado"}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(item.id)}
-                      className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      {item.active ? "Cancelar" : "Activar"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(item)}
-                      className="cursor-pointer rounded-lg border border-sky-200 bg-sky-50/50 px-3 py-1 text-xs font-semibold text-[#0082c8] hover:bg-sky-100"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item.id)}
-                      className="cursor-pointer rounded-lg border border-red-200 bg-white px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
-                    >
-                      Borrar
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+        <button
+          type="button"
+          disabled={saving}
+          onClick={openCreateModal}
+          className="crm-btn-accent px-4 py-2 text-xs disabled:opacity-60"
+        >
+          <CrmIcon name="plus" className="h-4 w-4" />
+          Nuevo producto
+        </button>
       </div>
+
+      {error && !modalOpen && (
+        <div className="crm-case-card case-urgent rounded-xl px-4 py-3 text-xs font-semibold">
+          {error}
+        </div>
+      )}
+
+      {grouped.length === 0 ? (
+        <div className="crm-surface text-text-muted rounded-2xl border p-8 text-center text-sm">
+          Sin productos en Firebase para esta cuenta. Tocá{" "}
+          <strong>+ Nuevo producto</strong> para crear el primero.
+        </div>
+      ) : (
+        <div className="overflow-x-auto pb-1">
+          <div
+            style={{
+              gridTemplateColumns: `repeat(${visibleColumns}, minmax(0, 1fr))`,
+            }}
+            className="grid min-w-[780px] grid-flow-col items-start gap-4 lg:min-w-0"
+          >
+            {grouped.map((col) => (
+              <div
+                key={col.category}
+                className="crm-surface min-w-0 space-y-3 rounded-2xl border p-3.5 shadow-2xs"
+              >
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <h3 className="truncate">{col.category}</h3>
+                  <span className="crm-tabular crm-case-card case-normal shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold">
+                    {col.items.length}
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {col.items.map((item) => {
+                    const premium = getProductPremiumArs(item);
+                    return (
+                      <div
+                        key={item.id}
+                        className="crm-surface hover:border-accent/40 rounded-xl border p-3.5 shadow-2xs transition"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-navy-ink truncate font-bold">
+                              {item.name}
+                            </p>
+                            {item.detail && (
+                              <p className="text-text-muted mt-0.5 text-xs font-medium">
+                                {item.detail}
+                              </p>
+                            )}
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              item.active
+                                ? "crm-case-pill case-success"
+                                : "crm-case-card case-muted"
+                            }`}
+                          >
+                            {item.active ? "Activo" : "Inactivo"}
+                          </span>
+                        </div>
+
+                        <div className="border-border/60 mt-3 flex items-center justify-between gap-2 border-t pt-2.5 text-xs">
+                          <span className="text-text-muted font-medium">
+                            Prima ref. (ARS)
+                          </span>
+                          <span
+                            className={`crm-tabular font-bold ${
+                              premium > 0 ? "text-navy-ink" : "text-text-muted"
+                            }`}
+                          >
+                            {formatArs(premium)}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => handleToggleActive(item.id)}
+                            className="border-border bg-bg-card text-text-main hover:bg-bg-main cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold transition disabled:opacity-60"
+                          >
+                            {item.active ? "Desactivar" : "Activar"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => openEditModal(item)}
+                            className="text-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/50 px-2.5 py-1 text-xs font-semibold transition hover:bg-sky-100 disabled:opacity-60"
+                          >
+                            <CrmIcon name="edit" className="h-3 w-3" />
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => handleDelete(item.id)}
+                            className="cursor-pointer rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+                          >
+                            Borrar
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {modalOpen && (
+        <div
+          onMouseDown={(e) => {
+            backdropMouseDownRef.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+              closeModal();
+            }
+            backdropMouseDownRef.current = false;
+          }}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+        >
+          <div className="bg-bg-card border-border w-full max-w-lg overflow-hidden rounded-2xl border shadow-2xl">
+            <div className="bg-navy-header flex items-center justify-between px-5 py-4 text-white">
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  {editingId ? "Editar producto" : "Nuevo producto"}
+                </h2>
+                <p className="text-xs text-sky-200">
+                  Configurá categoría, detalle y prima de referencia en ARS.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeModal}
+                aria-label="Cerrar modal"
+                className="cursor-pointer rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <CrmIcon name="close" className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4 p-5">
+              <div>
+                <label
+                  htmlFor="prod-category"
+                  className="crm-label-micro mb-1 block"
+                >
+                  Categoría
+                </label>
+                <input
+                  id="prod-category"
+                  list="crm-product-categories"
+                  required
+                  value={activeCategory}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Ej. Seguros de vida / ahorro"
+                  className="crm-input bg-bg-main w-full text-sm font-medium"
+                />
+                <datalist id="crm-product-categories">
+                  {availableCategories.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="prod-name"
+                  className="crm-label-micro mb-1 block"
+                >
+                  Nombre del producto
+                </label>
+                <input
+                  id="prod-name"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ej. Zurich Option"
+                  className="crm-input bg-bg-main w-full text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="prod-premium-ars"
+                    className="crm-label-micro mb-1 block"
+                  >
+                    Prima referencia (ARS)
+                  </label>
+                  <input
+                    id="prod-premium-ars"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={premiumArs}
+                    onChange={(e) => setPremiumArs(e.target.value)}
+                    placeholder="Ej. 185000"
+                    className="crm-input crm-tabular bg-bg-main w-full text-sm font-semibold"
+                  />
+                </div>
+
+                <div className="flex items-end pb-1">
+                  <label className="border-border bg-bg-main flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={(e) => setActive(e.target.checked)}
+                    />
+                    <span className="text-navy-ink">Producto activo</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="prod-detail"
+                  className="crm-label-micro mb-1 block"
+                >
+                  Detalle / descripción
+                </label>
+                <textarea
+                  id="prod-detail"
+                  rows={3}
+                  value={detail}
+                  onChange={(e) => setDetail(e.target.value)}
+                  placeholder="Breve resumen de cobertura o condiciones..."
+                  className="crm-input bg-bg-main w-full text-sm"
+                />
+              </div>
+
+              {error && (
+                <div className="crm-case-card case-urgent rounded-xl px-3.5 py-2 text-xs font-semibold">
+                  {error}
+                </div>
+              )}
+
+              <div className="border-border flex items-center justify-end gap-2 border-t pt-4">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={closeModal}
+                  className="border-border bg-bg-main text-text-main cursor-pointer rounded-xl border px-4 py-2 text-xs font-semibold transition hover:bg-slate-100 disabled:opacity-60"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="crm-btn-accent px-4 py-2 text-xs disabled:opacity-60"
+                >
+                  {saving
+                    ? "Guardando..."
+                    : editingId
+                      ? "Guardar cambios"
+                      : "Crear producto"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
