@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CrmIcon } from "./CrmIcon";
+import { CrmIcon } from "./ui/CrmIcon";
 
+// ============================================================================
+// 1. HELPERS DE FORMATO Y COMISIÓN
+// ============================================================================
 function getProductPremiumArs(item) {
   const raw = item?.premiumArs ?? item?.premiumUsd ?? 0;
   return Number(raw) || 0;
+}
+
+function getProductCommissionPct(item) {
+  if (typeof item?.commissionPct === "number") return item.commissionPct;
+  if (typeof item?.commissionRate === "number") return item.commissionRate * 100;
+  return 15;
 }
 
 function formatArs(value) {
@@ -15,6 +24,9 @@ function formatArs(value) {
   })}`;
 }
 
+// ============================================================================
+// 2. COMPONENTE PRINCIPAL DE PRODUCTOS Y CONVENIOS
+// ============================================================================
 export function ProductsView({
   products = [],
   categories = [],
@@ -34,6 +46,7 @@ export function ProductsView({
   const [name, setName] = useState("");
   const [detail, setDetail] = useState("");
   const [premiumArs, setPremiumArs] = useState("");
+  const [commissionPct, setCommissionPct] = useState("15");
   const [active, setActive] = useState(true);
 
   const [saving, setSaving] = useState(false);
@@ -78,12 +91,16 @@ export function ProductsView({
 
   const visibleColumns = Math.min(Math.max(grouped.length, 1), 5);
 
+  // ==========================================================================
+  // 3. HANDLERS DE MODAL Y PERSISTENCIA
+  // ==========================================================================
   const openCreateModal = () => {
     setEditingId(null);
     setCategory(availableCategories[0] || "");
     setName("");
     setDetail("");
     setPremiumArs("");
+    setCommissionPct("15");
     setActive(true);
     setError("");
     setModalOpen(true);
@@ -96,6 +113,7 @@ export function ProductsView({
     setName(item.name || "");
     setDetail(item.detail || "");
     setPremiumArs(currentPremium > 0 ? String(currentPremium) : "");
+    setCommissionPct(String(getProductCommissionPct(item)));
     setActive(item.active !== false);
     setError("");
     setModalOpen(true);
@@ -107,6 +125,7 @@ export function ProductsView({
     setName("");
     setDetail("");
     setPremiumArs("");
+    setCommissionPct("15");
     setCategory("");
     setActive(true);
     setError("");
@@ -134,11 +153,21 @@ export function ProductsView({
     const cleanName = name.trim();
     if (!cleanCategory || !cleanName) return;
 
-    const numericPremium =
+    const numericPremium = Math.max(
+      0,
       Number(
         String(premiumArs).replace(/[^\d.,]/g, "").replace(",", ".")
-      ) || 0;
-    const clampedPremium = Math.max(0, numericPremium);
+      ) || 0
+    );
+    const numericCommission = Math.min(
+      100,
+      Math.max(
+        0,
+        Number(
+          String(commissionPct).replace(/[^\d.,]/g, "").replace(",", ".")
+        ) || 0
+      )
+    );
 
     const nextProducts = editingId
       ? safeProducts.map((item) => {
@@ -150,7 +179,8 @@ export function ProductsView({
             name: cleanName,
             detail: detail.trim(),
             currency: "ARS",
-            premiumArs: clampedPremium,
+            premiumArs: numericPremium,
+            commissionPct: numericCommission,
             active,
           };
         })
@@ -162,7 +192,8 @@ export function ProductsView({
             name: cleanName,
             detail: detail.trim(),
             currency: "ARS",
-            premiumArs: clampedPremium,
+            premiumArs: numericPremium,
+            commissionPct: numericCommission,
             active,
           },
         ];
@@ -184,6 +215,9 @@ export function ProductsView({
     if (editingId === id) closeModal();
   };
 
+  // ==========================================================================
+  // 4. RENDER: GRILLA POR CATEGORÍA Y MODAL
+  // ==========================================================================
   return (
     <section className="mx-auto max-w-[1520px] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -239,6 +273,7 @@ export function ProductsView({
                 <div className="space-y-3">
                   {col.items.map((item) => {
                     const premium = getProductPremiumArs(item);
+                    const commission = getProductCommissionPct(item);
                     return (
                       <div
                         key={item.id}
@@ -266,17 +301,29 @@ export function ProductsView({
                           </span>
                         </div>
 
-                        <div className="border-border/60 mt-3 flex items-center justify-between gap-2 border-t pt-2.5 text-xs">
-                          <span className="text-text-muted font-medium">
-                            Prima ref. (ARS)
-                          </span>
-                          <span
-                            className={`crm-tabular font-bold ${
-                              premium > 0 ? "text-navy-ink" : "text-text-muted"
-                            }`}
-                          >
-                            {formatArs(premium)}
-                          </span>
+                        <div className="border-border/60 mt-3 space-y-1 border-t pt-2.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-text-muted font-medium">
+                              Prima ref. (ARS)
+                            </span>
+                            <span
+                              className={`crm-tabular font-bold ${
+                                premium > 0
+                                  ? "text-navy-ink"
+                                  : "text-text-muted"
+                              }`}
+                            >
+                              {formatArs(premium)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-text-muted font-medium">
+                              Comisión est.
+                            </span>
+                            <span className="crm-tabular font-semibold text-emerald-700">
+                              {commission}%
+                            </span>
+                          </div>
                         </div>
 
                         <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -336,7 +383,7 @@ export function ProductsView({
                   {editingId ? "Editar producto" : "Nuevo producto"}
                 </h2>
                 <p className="text-xs text-sky-200">
-                  Configurá categoría, detalle y prima de referencia en ARS.
+                  Configurá categoría, prima, comisión y detalle en ARS.
                 </p>
               </div>
               <button
@@ -410,16 +457,36 @@ export function ProductsView({
                   />
                 </div>
 
-                <div className="flex items-end pb-1">
-                  <label className="border-border bg-bg-main flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold">
-                    <input
-                      type="checkbox"
-                      checked={active}
-                      onChange={(e) => setActive(e.target.checked)}
-                    />
-                    <span className="text-navy-ink">Producto activo</span>
+                <div>
+                  <label
+                    htmlFor="prod-commission-pct"
+                    className="crm-label-micro mb-1 block"
+                  >
+                    Comisión estimada (%)
                   </label>
+                  <input
+                    id="prod-commission-pct"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    value={commissionPct}
+                    onChange={(e) => setCommissionPct(e.target.value)}
+                    placeholder="Ej. 15"
+                    className="crm-input crm-tabular bg-bg-main w-full text-sm font-semibold"
+                  />
                 </div>
+              </div>
+
+              <div>
+                <label className="border-border bg-bg-main flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={active}
+                    onChange={(e) => setActive(e.target.checked)}
+                  />
+                  <span className="text-navy-ink">Producto activo</span>
+                </label>
               </div>
 
               <div>

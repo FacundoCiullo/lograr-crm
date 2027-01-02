@@ -1,267 +1,221 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { CrmIcon } from "./CrmIcon";
 
-const SLOT_MINUTES = 30;
-
-const MORNING_SLOTS = Array.from({ length: 12 }, (_, i) => {
-  const total = 8 * 60 + i * SLOT_MINUTES;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-});
-
-const AFTERNOON_SLOTS = Array.from({ length: 12 }, (_, i) => {
-  const total = 14 * 60 + i * SLOT_MINUTES;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-});
-
-const ALL_SLOTS = [...MORNING_SLOTS, ...AFTERNOON_SLOTS];
-
-const MEETING_TYPES = [
-  "1ª Reunión",
-  "2ª Reunión",
-  "Revisión de Plan",
-  "Firma de alta",
-  "Renovación de póliza",
-];
-
-function timeToMinutes(hhmm) {
-  const [h, m] = (hhmm || "08:00").split(":").map(Number);
-  return h * 60 + m;
-}
-
+// ============================================================================
+// 1. MODAL DE TURNO / REUNIÓN CON ACCESO A CLIENTE
+// ============================================================================
 export function AppointmentModal({
   open,
-  appointments = [],
+  initialData = null,
   prospects = [],
-  initialClientName = "",
-  initialDate = "2027-01-01",
-  initialTime = "10:00",
+  defaultDate = "",
+  defaultClientName = "",
   onClose,
   onSave,
+  onDelete,
+  onOpenProspectByName,
 }) {
   const [clientName, setClientName] = useState("");
-  const [apptDate, setApptDate] = useState(initialDate);
-  const [slotTime, setSlotTime] = useState(initialTime);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("10:00");
   const [durationMin, setDurationMin] = useState(30);
-  const [meetingType, setMeetingType] = useState("1ª Reunión");
-  const [topic, setTopic] = useState("");
-  const [error, setError] = useState("");
+  const [topic, setTopic] = useState("Primera reunión");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const backdropMouseDownRef = useRef(false);
-
-  const clientOptions = useMemo(() => {
-    const names = Array.from(
-      new Set((Array.isArray(prospects) ? prospects : []).map((p) => p?.name).filter(Boolean))
+  useEffect(() => {
+    if (!open) return;
+    setClientName(initialData?.clientName || defaultClientName || "");
+    setDate(
+      initialData?.date || defaultDate || new Date().toISOString().slice(0, 10)
     );
-    return names;
-  }, [prospects]);
+    setTime(initialData?.time || "10:00");
+    setDurationMin(Number(initialData?.durationMin || 30));
+    setTopic(initialData?.topic || "Primera reunión");
+    setNotes(initialData?.notes || "");
+    setSaving(false);
+  }, [open, initialData, defaultDate, defaultClientName]);
 
-  useEffect(() => {
-    if (!open) return;
-    setClientName(initialClientName || clientOptions[0] || "Alejandro Roldán");
-    setApptDate(initialDate || new Date().toISOString().slice(0, 10));
-    setSlotTime(initialTime || "10:00");
-    setDurationMin(30);
-    setMeetingType("1ª Reunión");
-    setTopic("");
-    setError("");
-  }, [open, initialClientName, initialDate, initialTime, clientOptions]);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose?.();
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown, true);
-    return () => document.removeEventListener("keydown", handleKeyDown, true);
-  }, [open, onClose]);
+  const matchedProspect = useMemo(() => {
+    const q = String(clientName || "").trim().toLowerCase();
+    if (!q) return null;
+    return (
+      (prospects || []).find(
+        (p) => !p?.archived && String(p?.name || "").trim().toLowerCase() === q
+      ) || null
+    );
+  }, [prospects, clientName]);
 
   if (!open) return null;
 
-  const hasCollision = (targetDate, startTime, duration) => {
-    const newStart = timeToMinutes(startTime);
-    const newEnd = newStart + Number(duration);
-    return appointments
-      .filter((a) => a.date === targetDate)
-      .some((appt) => {
-        const start = timeToMinutes(appt.time);
-        const end = start + Number(appt.durationMin || SLOT_MINUTES);
-        return newStart < end && newEnd > start;
-      });
-  };
-
-  const handleCreate = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!clientName.trim()) {
-      setError("Seleccioná o ingresá un prospecto.");
-      return;
+    if (!clientName.trim() || !date) return;
+
+    setSaving(true);
+    try {
+      await onSave?.({
+        ...(initialData || {}),
+        clientName: clientName.trim(),
+        prospectId: matchedProspect?.id || initialData?.prospectId || null,
+        date,
+        time: time || "10:00",
+        durationMin: Number(durationMin || 30),
+        topic: topic.trim() || "Seguimiento",
+        notes: notes.trim(),
+      });
+      onClose?.();
+    } finally {
+      setSaving(false);
     }
-    if (hasCollision(apptDate, slotTime, durationMin)) {
-      setError("Ese horario se superpone con otro turno ya reservado.");
-      return;
-    }
-    const detail = topic.trim() ? `${meetingType} — ${topic.trim()}` : meetingType;
-    void onSave?.({
-      id: String(Date.now()),
-      date: apptDate,
-      time: slotTime,
-      durationMin: Number(durationMin),
-      clientName: clientName.trim(),
-      topic: detail,
-    });
-    onClose?.();
   };
 
   return (
     <div
-      onMouseDown={(e) => {
-        backdropMouseDownRef.current = e.target === e.currentTarget;
-      }}
       onClick={(e) => {
-        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
-          onClose?.();
-        }
-        backdropMouseDownRef.current = false;
+        if (e.target === e.currentTarget) onClose?.();
       }}
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-4"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
     >
-      <form
-        onSubmit={handleCreate}
-        role="dialog"
-        aria-modal="true"
-        className="crm-surface w-full max-w-md space-y-4 rounded-2xl border p-6 shadow-2xl"
-      >
-        <div className="flex items-center justify-between">
-          <h3>Reservar turno</h3>
+      <div className="bg-bg-card border-border w-full max-w-lg overflow-hidden rounded-2xl border shadow-2xl">
+        <div className="bg-navy-header flex items-center justify-between px-5 py-3.5 text-white">
+          <h3 className="text-sm font-bold text-white">
+            {initialData?.id ? "Editar reunión" : "Nueva reunión"}
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-text-muted hover:text-text-main cursor-pointer rounded-lg px-2 py-1 hover:bg-slate-100"
             aria-label="Cerrar modal"
+            className="cursor-pointer rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
           >
-            ✕
+            <CrmIcon name="close" className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor="appt-modal-client" className="crm-label-micro block">
-            Prospecto o cliente
-          </label>
-          <select
-            id="appt-modal-client"
-            value={clientName}
-            onChange={(e) => setClientName(e.target.value)}
-            className="crm-input w-full font-medium"
-          >
-            {clientOptions.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-            {clientName && !clientOptions.includes(clientName) && (
-              <option value={clientName}>{clientName}</option>
-            )}
-          </select>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label htmlFor="appt-modal-date" className="crm-label-micro block">
-              Día
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-3.5 p-5 text-xs">
+          <div>
+            <label className="crm-label-micro mb-1 block">Cliente / Prospecto</label>
             <input
-              id="appt-modal-date"
-              type="date"
-              value={apptDate}
-              onChange={(e) => setApptDate(e.target.value)}
-              className="crm-input w-full"
+              type="text"
+              required
+              list="appointment-prospects-list"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              placeholder="Nombre del cliente..."
+              className="crm-input bg-bg-main w-full text-xs"
+            />
+            <datalist id="appointment-prospects-list">
+              {(prospects || [])
+                .filter((p) => !p?.archived && p?.name)
+                .map((p) => (
+                  <option key={p.id} value={p.name} />
+                ))}
+            </datalist>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="crm-label-micro mb-1 block">Fecha</label>
+              <input
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="crm-input bg-bg-main w-full text-xs"
+              />
+            </div>
+            <div>
+              <label className="crm-label-micro mb-1 block">Hora</label>
+              <input
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="crm-input bg-bg-main w-full text-xs"
+              />
+            </div>
+            <div>
+              <label className="crm-label-micro mb-1 block">Duración (min)</label>
+              <input
+                type="number"
+                min="10"
+                step="5"
+                value={durationMin}
+                onChange={(e) => setDurationMin(e.target.value)}
+                className="crm-input bg-bg-main w-full text-xs"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="crm-label-micro mb-1 block">Motivo / Etapa</label>
+            <input
+              type="text"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="Primera reunión, 2ª reunión, Seguimiento..."
+              className="crm-input bg-bg-main w-full text-xs"
             />
           </div>
-          <div className="space-y-1">
-            <label htmlFor="appt-modal-time" className="crm-label-micro block">
-              Hora
-            </label>
-            <select
-              id="appt-modal-time"
-              value={slotTime}
-              onChange={(e) => setSlotTime(e.target.value)}
-              className="crm-input w-full tabular-nums"
-            >
-              {ALL_SLOTS.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+
+          <div>
+            <label className="crm-label-micro mb-1 block">Notas</label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="crm-input bg-bg-main w-full text-xs"
+            />
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label htmlFor="appt-modal-duration" className="crm-label-micro block">
-              Duración
-            </label>
-            <select
-              id="appt-modal-duration"
-              value={durationMin}
-              onChange={(e) => setDurationMin(Number(e.target.value))}
-              className="crm-input w-full"
-            >
-              <option value={30}>30 minutos</option>
-              <option value={60}>60 minutos</option>
-              <option value={90}>90 minutos</option>
-              <option value={120}>120 minutos</option>
-            </select>
+          <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-3.5">
+            <div className="flex items-center gap-2">
+              {initialData?.id && onDelete && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDelete(initialData.id);
+                    onClose?.();
+                  }}
+                  className="cursor-pointer rounded-xl border border-red-200 px-3 py-1.5 font-semibold text-red-600 hover:bg-red-50"
+                >
+                  Eliminar
+                </button>
+              )}
+
+              {matchedProspect && onOpenProspectByName && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose?.();
+                    onOpenProspectByName(matchedProspect.name);
+                  }}
+                  className="border-accent text-accent hover:bg-sky-50 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 font-semibold"
+                >
+                  <CrmIcon name="user" className="h-3.5 w-3.5" />
+                  Ver cliente
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="border-border text-text-muted cursor-pointer rounded-xl border px-3.5 py-1.5 font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="crm-btn-accent cursor-pointer rounded-xl px-4 py-1.5 font-semibold disabled:opacity-50"
+              >
+                {saving ? "Guardando..." : "Guardar"}
+              </button>
+            </div>
           </div>
-          <div className="space-y-1">
-            <label htmlFor="appt-modal-type" className="crm-label-micro block">
-              Tipo de reunión
-            </label>
-            <select
-              id="appt-modal-type"
-              value={meetingType}
-              onChange={(e) => setMeetingType(e.target.value)}
-              className="crm-input w-full"
-            >
-              {MEETING_TYPES.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor="appt-modal-topic" className="crm-label-micro block">
-            Motivo o nota
-          </label>
-          <input
-            id="appt-modal-topic"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="Motivo o nota breve"
-            className="crm-input w-full"
-          />
-        </div>
-
-        {error && <p className="text-xs font-semibold text-red-700">{error}</p>}
-
-        <div className="flex justify-end gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="border-border text-text-main hover:bg-bg-main cursor-pointer rounded-xl border px-4 py-2.5 text-sm font-semibold"
-          >
-            Cancelar
-          </button>
-          <button type="submit" className="crm-btn-accent">
-            Confirmar turno
-          </button>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

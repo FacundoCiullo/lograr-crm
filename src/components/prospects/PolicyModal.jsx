@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CrmIcon } from "./CrmIcon";
+import { CrmIcon } from "../ui/CrmIcon";
 
 function formatArs(amount) {
   const num = Number(amount) || 0;

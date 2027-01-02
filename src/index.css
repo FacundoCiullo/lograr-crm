@@ -2,95 +2,95 @@
 @import "tailwindcss";
 
 @theme {
-  /* Colores de marca / acciones */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-accent: #0082c8;
-  --color-accent-hover: #006da8;
-  --color-accent-dark: #004f7a;
-  --color-secondary: #64748b;
+  /* Colores de marca / acciones (Base sobria #2F3640 + acento acero #7B8794) */
+  --color-primary: #2f3640;
+  --color-primary-hover: #1f242b;
+  --color-accent: #475569;
+  --color-accent-hover: #2f3640;
+  --color-accent-dark: #1f242b;
+  --color-secondary: #7b8794;
 
-  /* Fondos */
-  --color-bg-main: #f4f7fb;
-  --color-bg-surface: #eef3f9;
+  /* Fondos (Paleta aireada / serena) */
+  --color-bg-main: #f2f4f6;
+  --color-bg-surface: #d9dee3;
   --color-bg-card: #ffffff;
-  --color-navy-header: #0d1b2a;
-  --color-navy-pill: #1b3654;
+  --color-navy-header: #2f3640;
+  --color-navy-pill: #3d4654;
   --color-emerald-pill: #134e3a;
 
   /* Textos */
-  --color-text-main: #0f172a;
-  --color-text-muted: #64748b;
-  --color-brand-ink: #0f2942;
-  --color-navy-ink: #0d1b2a;
+  --color-text-main: #2f3640;
+  --color-text-muted: #7b8794;
+  --color-brand-ink: #2f3640;
+  --color-navy-ink: #2f3640;
 
   /* Bordes */
-  --color-border: #dce4ee;
-  --color-border-input: #cbd5e1;
+  --color-border: #b6bec8;
+  --color-border-input: #b6bec8;
 
-  /* Prioridades y estados */
-  --color-priority-urgent: #9f1d2c;
-  --color-priority-medium: #0077b6;
+  /* Prioridades y estados (alto contraste frente a la base neutra) */
+  --color-priority-urgent: #b91c1c;
+  --color-priority-medium: #475569;
   --color-accent-emerald: #059669;
-  --color-accent-sky: #38bdf8;
-  --color-navy-action: #1e3a8a;
-  --color-navy-action-hover: #1d4ed8;
+  --color-accent-sky: #d9dee3;
+  --color-navy-action: #2f3640;
+  --color-navy-action-hover: #475569;
 }
 
 :root {
-  --bg-navy: #0f2942;
-  --accent-blue: #1d4ed8;
+  --bg-navy: #2f3640;
+  --accent-blue: #475569;
   --surface-card: #ffffff;
-  --border-subtle: #dce4ee;
+  --border-subtle: #b6bec8;
 
-  /* Variables de mensajería / urgencias / casos (editables acá) */
-  --msg-urgent-bg: #fff1f2;
-  --msg-urgent-border: #fda4af;
-  --msg-urgent-accent: #9f1d2c;
-  --msg-urgent-text: #7f1d1d;
-  --msg-urgent-pill-bg: #9f1d2c;
-  --msg-urgent-glow: rgba(159, 29, 44, 0.16);
+  /* Variables de mensajería / urgencias / casos (contraste reforzado sobre #F2F4F6 / #D9DEE3) */
+  --msg-urgent-bg: #ffe4e6;
+  --msg-urgent-border: #fb7185;
+  --msg-urgent-accent: #be123c;
+  --msg-urgent-text: #881337;
+  --msg-urgent-pill-bg: #be123c;
+  --msg-urgent-glow: rgba(190, 18, 60, 0.24);
 
-  --msg-high-bg: #fff7ed;
-  --msg-high-border: #fdba74;
+  --msg-high-bg: #ffedd5;
+  --msg-high-border: #fb923c;
   --msg-high-accent: #c2410c;
   --msg-high-text: #7c2d12;
   --msg-high-pill-bg: #c2410c;
-  --msg-high-glow: rgba(194, 65, 12, 0.16);
+  --msg-high-glow: rgba(194, 65, 12, 0.22);
 
-  --msg-normal-bg: #f0f9ff;
-  --msg-normal-border: #7dd3fc;
-  --msg-normal-accent: #0082c8;
-  --msg-normal-text: #0f2942;
-  --msg-normal-pill-bg: #0077b6;
-  --msg-normal-glow: rgba(0, 130, 200, 0.16);
+  --msg-normal-bg: #e0f2fe;
+  --msg-normal-border: #38bdf8;
+  --msg-normal-accent: #0369a1;
+  --msg-normal-text: #0c4a6e;
+  --msg-normal-pill-bg: #0369a1;
+  --msg-normal-glow: rgba(3, 105, 161, 0.2);
 
-  --msg-followup-bg: #eef2ff;
-  --msg-followup-border: #a5b4fc;
-  --msg-followup-accent: #3730a3;
-  --msg-followup-text: #1e1b4b;
-  --msg-followup-pill-bg: #3730a3;
-  --msg-followup-glow: rgba(55, 48, 163, 0.16);
+  --msg-followup-bg: #e0e7ff;
+  --msg-followup-border: #818cf8;
+  --msg-followup-accent: #4338ca;
+  --msg-followup-text: #312e81;
+  --msg-followup-pill-bg: #4338ca;
+  --msg-followup-glow: rgba(67, 56, 202, 0.2);
 
-  --msg-success-bg: #ecfdf5;
-  --msg-success-border: #6ee7b7;
-  --msg-success-accent: #059669;
+  --msg-success-bg: #d1fae5;
+  --msg-success-border: #34d399;
+  --msg-success-accent: #047857;
   --msg-success-text: #064e3b;
   --msg-success-pill-bg: #047857;
-  --msg-success-glow: rgba(5, 150, 105, 0.16);
+  --msg-success-glow: rgba(4, 120, 87, 0.2);
 
-  --msg-muted-bg: #f1f5f9;
-  --msg-muted-border: #cbd5e1;
-  --msg-muted-accent: #94a3b8;
-  --msg-muted-text: #64748b;
-  --msg-muted-pill-bg: #64748b;
+  --msg-muted-bg: #d9dee3;
+  --msg-muted-border: #b6bec8;
+  --msg-muted-accent: #7b8794;
+  --msg-muted-text: #475569;
+  --msg-muted-pill-bg: #7b8794;
   --msg-muted-glow: transparent;
 }
 
 @layer base {
   html {
     font-size: 16px;
-    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "Montserrat", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -143,15 +143,15 @@
 
 @layer components {
   .crm-surface {
-    @apply border-border bg-bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+    @apply border-border bg-bg-card shadow-[0_1px_2px_rgba(47,54,64,0.06)];
   }
 
   .crm-input {
-    @apply border-border-input focus:border-accent focus:ring-accent/15 rounded-xl border bg-bg-card px-3.5 py-2 text-[14px] text-text-main outline-none transition focus:ring-4;
+    @apply border-border-input focus:border-primary focus:ring-primary/15 rounded-xl border bg-bg-card px-3.5 py-2 text-[14px] text-text-main outline-none transition focus:ring-4;
   }
 
   .crm-btn-accent {
-    @apply from-accent to-primary hover:from-accent-hover hover:to-primary-hover inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r px-4 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(0,130,200,0.24)] transition;
+    @apply from-primary to-accent hover:from-primary-hover hover:to-primary inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r px-4 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(47,54,64,0.25)] transition;
   }
 
   .crm-label-micro {
@@ -245,7 +245,7 @@
     --case-glow: var(--msg-muted-glow);
   }
 
-    /* Encabezados de columnas Kanban controlados por variables CSS */
+  /* Encabezados de columnas Kanban controlados por variables CSS */
   .crm-kanban-head {
     background: linear-gradient(
       180deg,
@@ -256,8 +256,8 @@
   }
 
   .kanban-col-contacto {
-    --col-bg: var(--msg-normal-bg);
-    --col-text: var(--msg-normal-text);
+    --col-bg: var(--color-bg-main);
+    --col-text: var(--color-brand-ink);
   }
 
   .kanban-col-propuesta {
@@ -280,14 +280,7 @@
     --col-text: var(--color-text-muted);
   }
 
-  /* Badges de vencimiento en tabla */
-  .crm-expiry-badge {
-    background-color: var(--case-bg, var(--msg-muted-bg));
-    color: var(--case-text, var(--msg-muted-text));
-    border: 1px solid var(--case-border, var(--msg-muted-border));
-  }
-
-    /* Badges de vencimiento en drawer y tablas */
+  /* Badges de vencimiento en drawer y tablas */
   .crm-expiry-badge {
     background-color: var(--case-bg, var(--msg-muted-bg));
     color: var(--case-text, var(--msg-muted-text));

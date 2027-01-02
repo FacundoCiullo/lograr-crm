@@ -1,6 +1,11 @@
-import { useMemo, useState } from "react";
-import { CrmIcon } from "./CrmIcon";
+import { useEffect, useMemo, useState } from "react";
+import { AlertsInbox } from "../view/AlertsInbox";
+import { CrmIcon } from "../ui/CrmIcon";
+import { DashboardOverview } from "../view/DashboardOverview";
 
+// ============================================================================
+// 1. CONSTANTES DE PIPELINE, COLUMNAS Y VISTAS
+// ============================================================================
 const ALL_STAGES = [
   "Contactar prospecto",
   "Primera reunión agendada",
@@ -70,14 +75,30 @@ const VIEW_TITLES = {
   history: "Historial",
 };
 
+// ============================================================================
+// 2. HELPERS DE FORMATO, IDENTIDAD Y VENCIMIENTOS
+// ============================================================================
+function resolveUserDisplayName(user) {
+  const raw = String(user?.displayName || user?.name || "").trim();
+  if (raw) return raw;
+  const local = String(user?.email || "").split("@")[0] || "Asesora";
+  return local
+    .replace(/[._-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function resolveUserPhotoUrl(user) {
+  const googleProvider = Array.isArray(user?.providerData)
+    ? user.providerData.find((p) => p?.providerId === "google.com")
+    : null;
+  return user?.photoURL || user?.photoUrl || googleProvider?.photoURL || "";
+}
+
 function getInitials(name = "") {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "CL";
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function getPolicyAmountArs(pol) {
@@ -151,11 +172,15 @@ function formatArs(value) {
   })}`;
 }
 
+// ============================================================================
+// 3. COMPONENTE SHELL CON SIDEBAR, PIPELINE Y VISTAS
+// ============================================================================
 export function CrmShell({
   currentUser,
   prospects = [],
   alerts = [],
   appointments = [],
+  products = [],
   productsCount = 0,
   activeView,
   onChangeView,
@@ -165,16 +190,37 @@ export function CrmShell({
   onUpdateStage,
   onRestoreProspect,
   onDeleteProspect,
+  onToggleAlertRead,
+  onArchiveAlert,
+  onDeleteAlert,
+  onToggleAlertMute,
+  onOpenAlertTarget,
   onMarkAllAlertsRead,
   renderAgenda,
   renderProducts,
+  syncError = "",
+  onClearSyncError,
 }) {
-  const [internalView, setInternalView] = useState("prospects");
+  const [internalView, setInternalView] = useState("dashboard");
   const view = activeView || internalView;
   const setView = (next) => {
     setInternalView(next);
     onChangeView?.(next);
   };
+
+  const [avatarError, setAvatarError] = useState(false);
+  const displayName = useMemo(
+    () => resolveUserDisplayName(currentUser),
+    [currentUser]
+  );
+  const photoUrl = useMemo(
+    () => resolveUserPhotoUrl(currentUser),
+    [currentUser]
+  );
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [photoUrl, currentUser?.uid]);
 
   const [subView, setSubView] = useState("kanban");
   const [search, setSearch] = useState("");
@@ -262,13 +308,10 @@ export function CrmShell({
     });
   }, [prospectsWithMeta, search, stageFilter, priorityFilter, quickChip]);
 
-  const unreadAlerts = alerts.filter((a) => !a.read).length;
-  const initials = (currentUser?.name || "LN")
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const unreadAlerts = alerts.filter(
+    (a) => !a.archived && !a.muted && !a.read
+  ).length;
+  const initials = getInitials(displayName);
 
   const navItems = [
     { id: "dashboard", label: "Panel Principal", icon: "dashboard", badge: null },
@@ -294,7 +337,7 @@ export function CrmShell({
       id: "products",
       label: "Productos",
       icon: "layers",
-      badge: productsCount,
+      badge: productsCount || products.length,
     },
     { id: "trajectory", label: "Trayectoria", icon: "trending", badge: null },
     {
@@ -336,10 +379,6 @@ export function CrmShell({
     (acc, p) => acc + p._amountArs,
     0
   );
-  const policiesCount = activeProspects.reduce(
-    (acc, p) => acc + (p.policiesCount || p.policies?.length || 0),
-    0
-  );
 
   const quickChips = [
     { id: "all", label: "Todos", count: chipCounts.all },
@@ -349,10 +388,13 @@ export function CrmShell({
   ];
 
   return (
-    <div className="bg-bg-surface text-brand-ink flex min-h-screen">
-      <aside className="bg-navy-header flex w-64 shrink-0 flex-col justify-between text-slate-200 shadow-xl">
-        <div>
-          <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
+    <div className="bg-bg-surface text-brand-ink flex h-screen overflow-hidden">
+      {/* --------------------------------------------------------------------
+          4. SIDEBAR LATERAL (FIJO A ALTURA DE PANTALLA)
+          -------------------------------------------------------------------- */}
+      <aside className="bg-navy-header flex h-full w-64 shrink-0 flex-col justify-between overflow-hidden text-slate-200 shadow-xl">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-5 py-5">
             <div className="from-accent to-primary flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-white shadow-sm">
               LN
             </div>
@@ -366,14 +408,27 @@ export function CrmShell({
             </div>
           </div>
 
-          <div className="mx-3 mt-4 mb-5 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+          <div className="mx-3 mt-4 mb-4 shrink-0 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
             <div className="flex items-center gap-3">
-              <div className="bg-navy-pill text-accent-sky flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold">
-                {initials}
-              </div>
+              {photoUrl && !avatarError ? (
+                <img
+                  src={photoUrl}
+                  alt={displayName}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarError(true)}
+                  className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/20"
+                />
+              ) : (
+                <div className="bg-navy-pill text-accent-sky flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold">
+                  {initials}
+                </div>
+              )}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">
-                  {currentUser?.name || "Asesora"}
+                <p
+                  title={displayName}
+                  className="truncate text-sm font-semibold text-white"
+                >
+                  {displayName}
                 </p>
                 <p className="truncate text-[11px] text-slate-400">
                   Cartera aislada
@@ -382,7 +437,7 @@ export function CrmShell({
             </div>
           </div>
 
-          <nav className="space-y-1 px-3">
+          <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
             {navItems.map((item) => {
               const active = view === item.id;
               return (
@@ -422,7 +477,7 @@ export function CrmShell({
           </nav>
         </div>
 
-        <div className="border-t border-white/10 p-3">
+        <div className="shrink-0 border-t border-white/10 p-3">
           <button
             type="button"
             onClick={onLogout}
@@ -434,8 +489,11 @@ export function CrmShell({
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="crm-surface sticky top-0 z-20 flex items-center justify-between gap-4 border-b px-6 py-3.5 backdrop-blur-xs">
+      {/* --------------------------------------------------------------------
+          5. CONTENEDOR PRINCIPAL (HEADER FIJO + MAIN CON SCROLL)
+          -------------------------------------------------------------------- */}
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="crm-surface z-20 flex shrink-0 items-center justify-between gap-4 border-b px-6 py-3.5 backdrop-blur-xs">
           <div>
             <h2 className="text-navy-ink">
               {VIEW_TITLES[view] || "LN CRM Finanzas"}
@@ -470,40 +528,32 @@ export function CrmShell({
           </div>
         </header>
 
-        <main className="flex-1 space-y-5 overflow-x-auto p-6">
+        <main className="flex-1 space-y-5 overflow-auto p-6">
+          {syncError && (
+            <div className="crm-case-card case-urgent flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-semibold">
+              <span>{syncError}</span>
+              {onClearSyncError && (
+                <button
+                  type="button"
+                  onClick={onClearSyncError}
+                  className="cursor-pointer underline"
+                >
+                  Cerrar
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* ----------------------------------------------------------------
+              6. VISTAS SECUNDARIAS
+              ---------------------------------------------------------------- */}
           {view === "dashboard" && (
-            <section className="mx-auto max-w-7xl space-y-6">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="from-navy-header to-navy-pill rounded-2xl bg-gradient-to-br p-5 text-white shadow-sm">
-                  <p className="text-[11px] font-semibold tracking-wider text-sky-200 uppercase">
-                    Clientes Activos
-                  </p>
-                  <h3 className="crm-tabular mt-1.5 text-3xl font-bold text-white">
-                    {activeClientsCount}
-                  </h3>
-                </div>
-                <div className="from-accent to-primary rounded-2xl bg-gradient-to-br p-5 text-white shadow-sm">
-                  <p className="text-[11px] font-semibold tracking-wider text-sky-100 uppercase">
-                    Prima Activa (ARS)
-                  </p>
-                  <h3 className="crm-tabular mt-1.5 text-3xl font-bold text-white">
-                    {formatArs(activePremiumArs)}
-                  </h3>
-                </div>
-                <div className="crm-surface rounded-2xl border p-5">
-                  <p className="crm-label-micro text-accent">Pólizas Cargadas</p>
-                  <h3 className="crm-tabular text-navy-ink mt-1.5 text-3xl font-bold">
-                    {policiesCount}
-                  </h3>
-                </div>
-                <div className="crm-surface crm-case-card case-high rounded-2xl border p-5">
-                  <p className="crm-label-micro">Vencen ≤ 30 días</p>
-                  <h3 className="crm-tabular mt-1.5 text-3xl font-bold">
-                    {chipCounts.soon}
-                  </h3>
-                </div>
-              </div>
-            </section>
+            <DashboardOverview
+              prospects={prospects}
+              products={products}
+              appointments={appointments}
+              onSelectProspect={onSelectProspect}
+            />
           )}
 
           {view === "agenda" &&
@@ -525,60 +575,24 @@ export function CrmShell({
             ))}
 
           {view === "alerts" && (
-            <section className="mx-auto max-w-5xl space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-navy-ink">Mensajería / Alertas</h1>
-                  <p className="text-text-muted text-xs">
-                    Avisos de vencimientos, reagendamientos y seguimiento.
-                  </p>
-                </div>
-                {onMarkAllAlertsRead && unreadAlerts > 0 && (
-                  <button
-                    type="button"
-                    onClick={onMarkAllAlertsRead}
-                    className="border-border bg-bg-card text-navy-ink hover:bg-bg-main cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-semibold"
-                  >
-                    Marcar todas como leídas
-                  </button>
-                )}
+            <section className="mx-auto max-w-6xl space-y-4">
+              <div>
+                <h1 className="text-navy-ink">Mensajería / Alertas</h1>
+                <p className="text-text-muted text-xs">
+                  Avisos de vencimientos, reagendamientos, reuniones en 1 hora y
+                  seguimiento.
+                </p>
               </div>
-              {alerts.length === 0 ? (
-                <div className="crm-surface rounded-2xl border p-8 text-center text-sm text-text-muted">
-                  No hay alertas pendientes.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {alerts.map((alert) => {
-                    const toneClass =
-                      alert.severity === "urgent"
-                        ? "case-urgent"
-                        : alert.severity === "high"
-                          ? "case-high"
-                          : "case-normal";
-                    return (
-                      <div
-                        key={alert.id}
-                        className={`crm-case-card ${toneClass} rounded-2xl p-4 ${
-                          alert.read ? "opacity-75" : ""
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-bold">
-                            {alert.title || "Aviso de cartera"}
-                          </p>
-                          <span className="crm-tabular text-[11px] font-semibold opacity-80">
-                            {alert.date || ""}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs opacity-90">
-                          {alert.message || alert.description || ""}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+
+              <AlertsInbox
+                alerts={alerts}
+                onToggleAlertRead={onToggleAlertRead}
+                onMarkAllAlertsRead={onMarkAllAlertsRead}
+                onArchiveAlert={onArchiveAlert}
+                onDeleteAlert={onDeleteAlert}
+                onToggleAlertMute={onToggleAlertMute}
+                onOpenAlertTarget={onOpenAlertTarget}
+              />
             </section>
           )}
 
@@ -587,8 +601,8 @@ export function CrmShell({
               <div className="crm-surface rounded-2xl border p-6">
                 <h1 className="text-navy-ink">Trayectoria</h1>
                 <p className="text-text-muted mt-1 text-xs">
-                  Resumen de cartera activa ({activeClientsCount} clientes activos •{" "}
-                  {formatArs(activePremiumArs)}).
+                  Resumen de cartera activa ({activeClientsCount} clientes activos
+                  • {formatArs(activePremiumArs)}).
                 </p>
               </div>
             </section>
@@ -634,7 +648,7 @@ export function CrmShell({
                     ) : (
                       filteredHistory.map((p) => (
                         <tr key={p.id}>
-                          <td className="px-5 py-3 font-semibold text-navy-ink">
+                          <td className="text-navy-ink px-5 py-3 font-semibold">
                             {p.name}
                           </td>
                           <td className="crm-tabular px-4 py-3 text-xs">
@@ -663,6 +677,9 @@ export function CrmShell({
             </section>
           )}
 
+          {/* ----------------------------------------------------------------
+              7. VISTA PRINCIPAL: PROSPECTOS & PLANES (KANBAN + TABLA)
+              ---------------------------------------------------------------- */}
           {view === "prospects" && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -838,30 +855,19 @@ export function CrmShell({
                                 <h4 className="text-navy-ink text-sm font-bold">
                                   {p.name}
                                 </h4>
-                                <p className="text-text-muted text-xs font-medium">
-                                  {p.company || "Sin empresa"}
-                                </p>
-                                <select
-                                  value={p.stage}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) =>
-                                    onUpdateStage?.(p.id, e.target.value)
-                                  }
-                                  className="crm-input bg-bg-main mt-2.5 w-full px-2.5 py-1.5 text-xs"
-                                >
-                                  {ALL_STAGES.map((s) => (
-                                    <option key={s} value={s}>
-                                      {s}
-                                    </option>
-                                  ))}
-                                </select>
-                                <div className="border-border/60 mt-3 flex items-center justify-between border-t pt-2.5 text-xs font-bold">
-                                  <span className="crm-tabular text-navy-ink">
+                                {p.company && (
+                                  <p className="text-text-muted mt-0.5 truncate text-xs">
+                                    {p.company}
+                                  </p>
+                                )}
+                                <div className="mt-2.5 flex items-center justify-between gap-2">
+                                  <span className="crm-tabular text-navy-ink text-xs font-bold">
                                     {formatArs(p._amountArs)}
                                   </span>
-                                  <span className="crm-tabular text-accent rounded-md bg-sky-50 px-2 py-0.5 text-[11px]">
-                                    {p.policiesCount || p.policies?.length || 0}{" "}
-                                    pól.
+                                  <span
+                                    className={`crm-case-pill rounded-full px-2 py-0.5 text-[10px] font-semibold ${p._expiry.caseClass}`}
+                                  >
+                                    {p._expiry.label}
                                   </span>
                                 </div>
                               </div>
@@ -874,31 +880,29 @@ export function CrmShell({
                 </div>
               ) : (
                 <div className="crm-surface overflow-x-auto rounded-2xl border">
-                  <table className="w-full min-w-[980px] text-left text-sm">
+                  <table className="w-full min-w-[820px] text-left text-sm">
                     <thead>
                       <tr className="border-border bg-slate-50/90 text-text-muted border-b text-[11px] font-bold tracking-wider uppercase">
-                        <th className="px-5 py-3.5">Prospecto</th>
-                        <th className="px-4 py-3.5">DNI / CUIL</th>
-                        <th className="px-4 py-3.5">Etapa</th>
-                        <th className="px-4 py-3.5">Prioridad</th>
-                        <th className="px-4 py-3.5">Cobertura y prima</th>
-                        <th className="px-4 py-3.5">Vencimiento</th>
-                        <th className="px-4 py-3.5 text-right">Total ARS</th>
+                        <th className="px-5 py-3">Prospecto</th>
+                        <th className="px-4 py-3">Etapa</th>
+                        <th className="px-4 py-3">Prioridad</th>
+                        <th className="px-4 py-3">Vencimiento</th>
+                        <th className="px-4 py-3 text-right">Prima ARS</th>
+                        <th className="px-4 py-3 text-right">Acciones</th>
                       </tr>
                     </thead>
                     <tbody className="divide-border/60 divide-y">
-                      {filteredProspects.map((p) => {
-                        const policies = Array.isArray(p.policies)
-                          ? p.policies
-                          : [];
-                        const firstPolicy = policies[0];
-                        const coverageLabel =
-                          firstPolicy?.plan ||
-                          firstPolicy?.carrier ||
-                          p.planTitle ||
-                          "Sin cobertura";
-
-                        return (
+                      {filteredProspects.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            className="text-text-muted px-5 py-8 text-center text-xs"
+                          >
+                            No hay prospectos con los filtros seleccionados.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredProspects.map((p) => (
                           <tr
                             key={p.id}
                             onClick={() => onSelectProspect?.(p)}
@@ -906,7 +910,7 @@ export function CrmShell({
                           >
                             <td className="px-5 py-3">
                               <div className="flex items-center gap-3">
-                                <div className="from-navy-header to-navy-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white">
+                                <div className="bg-navy-pill text-accent-sky flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold">
                                   {getInitials(p.name)}
                                 </div>
                                 <div className="min-w-0">
@@ -914,17 +918,12 @@ export function CrmShell({
                                     {p.name}
                                   </p>
                                   <p className="text-text-muted truncate text-xs">
-                                    {p.company || p.email || "Sin detalle"}
+                                    {p.company || "Cartera activa"}
                                   </p>
                                 </div>
                               </div>
                             </td>
-                            <td className="crm-tabular text-text-main px-4 py-3 text-xs font-medium">
-                              {p.dniCuil || "—"}
-                            </td>
-                            <td className="px-4 py-3 text-xs font-medium">
-                              {p.stage}
-                            </td>
+                            <td className="px-4 py-3 text-xs">{p.stage}</td>
                             <td className="px-4 py-3">
                               <span
                                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -935,23 +934,9 @@ export function CrmShell({
                                 {p.priority}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-xs">
-                              <p className="text-navy-ink font-semibold">
-                                {coverageLabel}
-                              </p>
-                              <p className="crm-tabular text-text-muted text-[11px]">
-                                {policies.length > 0
-                                  ? `Prima: ${formatArs(p._amountArs)}${
-                                      policies.length > 1
-                                        ? ` • +${policies.length - 1} pól.`
-                                        : ""
-                                    }`
-                                  : "Sin pólizas cargadas"}
-                              </p>
-                            </td>
                             <td className="px-4 py-3">
                               <span
-                                className={`crm-expiry-badge ${p._expiry.caseClass} inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold`}
+                                className={`crm-case-pill rounded-full px-2 py-0.5 text-[10px] font-semibold ${p._expiry.caseClass}`}
                               >
                                 {p._expiry.label}
                               </span>
@@ -959,9 +944,22 @@ export function CrmShell({
                             <td className="crm-tabular text-navy-ink px-4 py-3 text-right text-xs font-bold">
                               {formatArs(p._amountArs)}
                             </td>
+                            <td
+                              className="px-4 py-3 text-right"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                aria-label={`Eliminar ${p.name}`}
+                                onClick={() => onDeleteProspect?.(p.id)}
+                                className="text-text-muted cursor-pointer rounded-lg p-1.5 transition hover:bg-red-50 hover:text-red-600"
+                              >
+                                <CrmIcon name="trash" className="h-4 w-4" />
+                              </button>
+                            </td>
                           </tr>
-                        );
-                      })}
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
